@@ -1,215 +1,177 @@
-// FuseWord — Compound-Word Blitz
-// Typed source for the game logic that ships inline in game/index.html.
-// The shipped game is that one self-contained file (no build step); this
-// module mirrors it so the rules can be read, tested and reused. The word
-// table lives in game/index.html (const WORDS) and is parsed by the tests.
+// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
+// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
+// modules, no library and no network request), and the program hands it in. It copies game/ and
+// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
+// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
+// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
+// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
+// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
+// in screenshots/ (the first by name is the cover) and run it.
+//
+// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-export type Mode = "blitz" | "zen" | "daily";
-export type Difficulty = "easy" | "normal" | "hard";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildDossier } from './vendor/makefun-game.ts';
+import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
-export interface WordEntry {
-  first: string; // first half, given to the player, e.g. "FIRE"
-  second: string; // second half the player spells, e.g. "FLY"
-  clue: string; // definition of the whole compound word
-  full: string; // first + second, e.g. "FIREFLY"
-}
+const here = fileURLToPath(new URL('.', import.meta.url));
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-export interface Tile {
-  ch: string;
-  used: boolean;
-}
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+mkdirSync(join(out, 'screenshots'), { recursive: true });
+if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
-export interface GameState {
-  mode: Mode;
-  difficulty: Difficulty;
-  score: number;
-  streak: number; // consecutive correct answers, drives the combo
-  bestStreak: number;
-  lives: number; // starts at 3
-  level: number; // +1 every 5 correct answers
-  found: number;
-  correct: number;
-  attempts: number;
-  used: Record<string, true>; // words already served in this run
-  current: WordEntry | null;
-  seq: WordEntry[]; // the fixed Daily Chain sequence
-  index: number; // position in seq
-  guess: number[]; // tile indices, in the order the player picked them
-  tiles: Tile[];
-  hintUsed: boolean;
-}
-
-export const MODE_LABEL: Record<Mode, string> = {
-  blitz: "Blitz",
-  zen: "Zen",
-  daily: "Daily Chain",
+// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
+// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
+// files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
+// screenshots/ and dossier.json).
+const caps: DossierCaps = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+  game_path_max_bytes: 1000,
 };
-export const DIFF_MAX: Record<Difficulty, number> = { easy: 4, normal: 6, hard: 99 };
-export const DAILY_LEN = 10;
-export const TILE_TOTAL = 10; // answer letters plus up to three distractors
-export const BLITZ_MS = 60_000;
-export const LEVEL_BONUS_MS = 5_000;
-
-/** Combo multiplier: 1.0, then +0.15 per correct answer, capped at 2.5. */
-export function comboMultiplier(streak: number): number {
-  return 1 + Math.min(streak, 10) * 0.15;
+try {
+  writeFileSync(
+    join(out, 'dossier.json'),
+    buildDossier(out, caps),
+  );
+} catch (err) {
+  if (!(err instanceof DossierError)) throw err;
+  // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
+  // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
+  console.error(refusalReport(out, 'game', caps, err));
+  process.exitCode = 1;
 }
 
-/** Points for a correct answer: 10 + 2 per letter, times the combo. */
-export function scoreFor(word: WordEntry, streak: number): number {
-  return Math.round((10 + word.second.length * 2) * comboMultiplier(streak));
-}
-
-/** UTC day index, the seed of the Daily Chain. */
-export function dayNumber(now: number = Date.now()): number {
-  return Math.floor((now - Date.UTC(2026, 0, 1)) / 86_400_000);
-}
-
-export function hashSeed(text: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-/** mulberry32: a small deterministic PRNG for the daily sequence. */
-export function seededRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return function next(): number {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function shuffle<T>(list: T[], rng: () => number): T[] {
-  for (let i = list.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = list[i];
-    list[i] = list[j];
-    list[j] = tmp;
-  }
-  return list;
-}
+// ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 
 /**
- * Today's Daily Chain: a simple path of `target` words where each word's
- * second half is the next word's first half. Deterministic per UTC day, so
- * everyone plays the same chain. Falls back to the longest chain found.
+ * Every refusal buildDossier would make of `dir` under `caps`, one line each, where buildDossier itself stops at the
+ * first: a cap (`dossier cap:`) with the path over it and what was measured, a count or bytes, or another rule a file
+ * breaks (`dossier:`). `root` is the directory the kit hands in, game or app. It reads only directory listings and
+ * each screenshot's first 8 bytes.
  */
-export function dailyChain(deck: WordEntry[], target: number, day: number): WordEntry[] {
-  const rng = seededRandom(hashSeed(`fuseword-daily-${day}`));
-  let best: WordEntry[] = [];
-
-  function walk(path: WordEntry[], seen: Record<string, true>): WordEntry[] | null {
-    if (path.length > best.length) best = path.slice();
-    if (path.length === target) return path;
-    const last = path[path.length - 1];
-    const next = shuffle(
-      deck.filter((w) => w.first === last.second && !seen[w.full]),
-      rng,
-    );
-    for (const word of next) {
-      seen[word.full] = true;
-      path.push(word);
-      const done = walk(path, seen);
-      if (done) return done;
-      path.pop();
-      delete seen[word.full];
+function dossierRefusals(dir: string, root: 'game' | 'app', caps: DossierCaps): string[] {
+  const found: string[] = [];
+  const n = (v: number): string => v.toLocaleString('en-US');
+  const cap = (k: 'max_files' | 'max_bytes' | 'path_max_bytes'): number | undefined => (caps as unknown as Record<string, number | undefined>)[`${root}_${k}`];
+  const isDirectory = (path: string): boolean => {
+    try {
+      return lstatSync(path).isDirectory();
+    } catch {
+      return false;
     }
-    return null;
+  };
+  const listing = (path: string, shown: string) => {
+    try {
+      return readdirSync(path, { withFileTypes: true });
+    } catch {
+      found.push(`dossier: ${shown} cannot be read`);
+      return [];
+    }
+  };
+
+  // The tree, walked as buildDossier walks it: every file, directory and link is an entry, and the files' sizes are summed.
+  const treeDir = join(dir, root);
+  const maxEntries = cap('max_files') ?? Infinity;
+  const maxTreeBytes = cap('max_bytes') ?? Infinity;
+  const maxPathBytes = cap('path_max_bytes') ?? GAME_PATH_MAX_BYTES;
+  if (!isDirectory(treeDir)) found.push(`dossier: ${root}/ is missing or not a directory (it is a directory of static files, its index.html at its root)`);
+  else {
+    const files: { path: string; bytes: number }[] = [];
+    const directories: string[] = [];
+    const longPaths: string[] = [];
+    // The entries in each directory at the tree's root, at any depth: where a count over the cap comes from.
+    const under = new Map<string, number>();
+    let entries = 0;
+    const stack = [''];
+    while (stack.length > 0) {
+      const rel = stack.pop()!;
+      for (const e of listing(rel === '' ? treeDir : join(treeDir, rel), rel === '' ? `${root}/` : `${root}/${rel}/`)) {
+        const path = rel === '' ? e.name : `${rel}/${e.name}`;
+        const pathBytes = Buffer.byteLength(path);
+        if (pathBytes > maxPathBytes) longPaths.push(`dossier cap: ${root}/${path} is a path of ${n(pathBytes)} bytes (max ${n(maxPathBytes)})`);
+        entries++;
+        const top = path.split('/')[0]!;
+        const st = lstatSync(join(treeDir, path));
+        if (st.isDirectory()) {
+          directories.push(path);
+          stack.push(path);
+        } else if (st.isFile()) files.push({ path, bytes: st.size });
+        else found.push(`dossier: ${root}/${path} is a symbolic link or special file (${root}/ holds plain files and directories only)`);
+        if (rel !== '') under.set(top, (under.get(top) ?? 0) + 1);
+      }
+    }
+    found.push(...longPaths.slice(0, 5));
+    if (longPaths.length > 5) found.push(`dossier cap: ... and ${n(longPaths.length - 5)} more paths under ${root}/ over ${n(maxPathBytes)} bytes`);
+    if (entries > maxEntries) {
+      const most = [...under].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([top, count]) => `${root}/${top}/ (${n(count)})`);
+      found.push(`dossier cap: ${root}/ has ${n(entries)} files and directories (max ${n(maxEntries)})${most.length > 0 ? `; the most in ${most.join(', ')}` : ''}`);
+    }
+    const total = files.reduce((sum, f) => sum + f.bytes, 0);
+    if (total > maxTreeBytes) {
+      const largest = [...files].sort((a, b) => b.bytes - a.bytes).slice(0, 3).map((f) => `${root}/${f.path} (${n(f.bytes)} bytes)`);
+      found.push(`dossier cap: ${root}/'s files come to ${n(total)} bytes (max ${n(maxTreeBytes)}); the largest: ${largest.join(', ')}`);
+    }
+    const index = files.find((f) => f.path === 'index.html');
+    if (directories.includes('index.html')) found.push(`dossier: ${root}/index.html is a directory, not the page`);
+    else if (index === undefined) found.push(`dossier: ${root}/index.html is missing (the page a browser opens, at ${root}/'s root)`);
+    else if (index.bytes > INDEX_HTML_MAX_BYTES) found.push(`dossier cap: ${root}/index.html is ${n(index.bytes)} bytes (max ${n(INDEX_HTML_MAX_BYTES)})`);
   }
 
-  for (const start of shuffle(deck.slice(), rng)) {
-    const seen: Record<string, true> = { [start.full]: true };
-    const path = walk([start], seen);
-    if (path) return path;
+  // screenshots/: its plain files whose names do not start with '.', in name order, as buildDossier reads them.
+  const shotsDir = join(dir, 'screenshots');
+  const maxShots = Math.min(caps.screenshots?.max ?? DOSSIER_MAX_IMAGES, DOSSIER_MAX_IMAGES);
+  const maxShotBytes = Math.min(caps.screenshots?.max_bytes ?? DOSSIER_MAX_BYTES, DOSSIER_MAX_BYTES);
+  if (!isDirectory(shotsDir)) found.push('dossier: screenshots/ is missing or not a directory (it holds your PNG or JPEG screenshots, the first by name the cover)');
+  else {
+    const shots = listing(shotsDir, 'screenshots/')
+      .filter((e) => e.isFile() && !e.name.startsWith('.'))
+      .map((e) => e.name)
+      .sort();
+    if (shots.length === 0) found.push('dossier: screenshots/ holds no image (the first by name is the cover)');
+    if (shots.length > maxShots) found.push(`dossier cap: screenshots/ has ${n(shots.length)} files (max ${n(maxShots)}): ${shots.join(', ')}`);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    for (const name of shots) {
+      const path = join(shotsDir, name);
+      if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(name)) found.push(`dossier: screenshots/${name}: a name is letters, digits and . _ -, 1 to 128 characters, not starting with . or -`);
+      const bytes = lstatSync(path).size;
+      if (bytes > maxShotBytes) found.push(`dossier cap: screenshots/${name} is ${n(bytes)} bytes (max ${n(maxShotBytes)})`);
+      const head = Buffer.alloc(8);
+      const fd = openSync(path, 'r');
+      try {
+        readSync(fd, head, 0, 8, 0);
+      } finally {
+        closeSync(fd);
+      }
+      if (!head.equals(png) && !(head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff)) {
+        found.push(`dossier: screenshots/${name} is neither a PNG nor a JPEG (screenshots/ holds only the images: keep a file such as shots.json beside it)`);
+      }
+    }
   }
-  return best;
+  return found;
 }
 
-/** Blitz and Zen: a random unused word within the difficulty's second-half cap. */
-export function pickWord(
-  deck: WordEntry[],
-  used: Record<string, true>,
-  difficulty: Difficulty,
-  random: () => number = Math.random,
-): WordEntry {
-  const max = DIFF_MAX[difficulty];
-  let pool = deck.filter((w) => !used[w.full] && w.second.length <= max);
-  if (pool.length === 0) pool = deck.filter((w) => w.second.length <= max);
-  return pool[Math.floor(random() * pool.length)];
-}
-
-/** The tile bank: the answer's letters plus up to three distractors, shuffled. */
-export function buildTiles(word: WordEntry, random: () => number = Math.random): Tile[] {
-  const tiles: Tile[] = word.second.split("").map((ch) => ({ ch, used: false }));
-  const extras = Math.min(3, Math.max(0, TILE_TOTAL - tiles.length));
-  const bag = "AEIOUSTRNMLPDCGBK";
-  for (let i = 0; i < extras; i += 1) {
-    tiles.push({ ch: bag[Math.floor(random() * bag.length)], used: false });
+/** What main.ts prints on stderr when buildDossier refuses: every refusal dossierRefusals finds, then buildDossier's own words. */
+function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err: Error): string {
+  let found: string[] = [];
+  try {
+    found = dossierRefusals(dir, root, caps);
+  } catch {
+    // A file that went away mid-walk: buildDossier's own words below still name what it refused.
   }
-  return shuffle(tiles, random);
-}
-
-/** What the player has spelled so far. */
-export function guessText(state: GameState): string {
-  return state.guess.map((i) => state.tiles[i].ch).join("");
-}
-
-/**
- * Submit the current guess. Mutates the state the way the page does and
- * returns the result so the caller can play the sound and show the message.
- */
-export function submitGuess(
-  state: GameState,
-): { result: "correct" | "wrong" | "incomplete"; points: number; word: WordEntry | null } {
-  const word = state.current;
-  if (!word) return { result: "incomplete", points: 0, word };
-  if (state.guess.length < word.second.length) {
-    return { result: "incomplete", points: 0, word };
-  }
-  state.attempts += 1;
-  if (guessText(state) !== word.second) {
-    state.lives = Math.max(0, state.lives - 1);
-    state.streak = 0;
-    return { result: "wrong", points: 0, word };
-  }
-  state.correct += 1;
-  state.found += 1;
-  state.streak += 1;
-  state.bestStreak = Math.max(state.bestStreak, state.streak);
-  const points = scoreFor(word, state.streak);
-  state.score += points;
-  if (state.found % 5 === 0) state.level += 1;
-  return { result: "correct", points, word };
-}
-
-/** Passing a word costs a life, like a wrong answer. */
-export function passWord(state: GameState): void {
-  state.lives = Math.max(0, state.lives - 1);
-  state.streak = 0;
-}
-
-/** A hint fills the first letter for a flat 15 points. */
-export const HINT_COST = 15;
-export function hint(state: GameState): number {
-  const word = state.current;
-  if (!word || state.hintUsed || state.score < HINT_COST) return -1;
-  const index = state.tiles.findIndex((t) => !t.used && t.ch === word.second[0]);
-  if (index < 0) return -1;
-  state.score -= HINT_COST;
-  state.hintUsed = true;
-  state.tiles[index].used = true;
-  state.guess.push(index);
-  return index;
-}
-
-/** Best score per mode is kept on the device, one key per mode. */
-export function bestScoreKey(mode: Mode): string {
-  return `fw:best:${mode}`;
+  if (found.length === 0) return `main.ts: no dossier.json written: ${err.message}`;
+  return [
+    `main.ts: no dossier.json written: buildDossier refuses this entry (${found.length === 1 ? '1 reason' : `${found.length} reasons`}):`,
+    ...found.map((line) => `  ${line}`),
+    `(buildDossier stopped at the first it met: ${err.message})`,
+  ].join('\n');
 }
