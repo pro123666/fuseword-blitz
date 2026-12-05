@@ -140,6 +140,9 @@ details.rules b{color:var(--text)}
 @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
 .fuse.flash .half,.fuse.flash .slot{border-color:var(--mint);color:var(--mint)}
 .fuse.flash .half{color:var(--mint)}
+.fuse.flash .seam{background:var(--mint);box-shadow:0 0 18px var(--mint)}
+.fuse.flash .slot{animation:pop .34s ease;background:rgba(72,213,151,.16)}
+.fuse.flash .slots{gap:2px;transition:gap .24s ease}
 .fuse.shake{animation:shake .32s ease}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}60%{transform:translateX(8px)}}
 .tiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 6px;min-height:54px}
@@ -227,7 +230,7 @@ details.rules b{color:var(--text)}
           <span class="best" data-best="zen">Best 0</span>
         </button>
         <button class="mode" type="button" data-mode="daily" aria-pressed="false">
-          <span class="no">03</span><b>Daily Chain</b><small>Today's ten words. Each answer feeds the next.</small>
+          <span class="no">03</span><b>Daily Chain</b><small>Today's ten-word chain. Each answer feeds the next.</small>
           <span class="best" data-best="daily">Best 0</span>
         </button>
       </div>
@@ -277,9 +280,9 @@ details.rules b{color:var(--text)}
       <div class="fuse" id="fuse">
         <span class="half" id="halfA">FIRE</span>
         <span class="seam" aria-hidden="true"></span>
-        <span class="slots" id="slots" aria-label="Your answer"></span>
+        <span class="slots" id="slots" role="group" aria-label="Your answer"></span>
       </div>
-      <div class="tiles" id="tiles" aria-label="Letter tiles"></div>
+      <div class="tiles" id="tiles" role="group" aria-label="Letter tiles"></div>
       <p class="msg" id="msg" role="status" aria-live="polite"></p>
       <div class="actions">
         <button class="btn primary small" id="submitBtn" type="button">Fuse (Enter)</button>
@@ -335,7 +338,6 @@ const WORDS = [
   ["SNOW","FLAKE","one small crystal of falling snow"],
   ["SNOW","STORM","heavy snow driven by a strong wind"],
   ["SNOW","MAN","a figure built out of packed snow"],
-  ["SNOW","BALL","a ball of packed snow"],
   ["WATER","FALL","water dropping from a high rock"],
   ["WATER","MELON","a large green fruit with red flesh"],
   ["RAIN","COAT","a coat worn to stay dry in rain"],
@@ -370,7 +372,6 @@ const WORDS = [
   ["EYE","BROW","the line of hair above the eye"],
   ["EYE","LID","the fold of skin that closes over the eye"],
   ["EYE","GLASSES","lenses worn to see better"],
-  ["SUN","GLASSES","dark lenses that keep the glare out"],
   ["FINGER","NAIL","the hard plate at the end of a finger"],
   ["FINGER","PRINT","the mark a fingertip leaves"],
   ["TOOTH","BRUSH","a small brush for cleaning teeth"],
@@ -410,7 +411,6 @@ const WORDS = [
   ["BOOK","MARK","a strip that saves your place in a book"],
   ["BOOK","STORE","a shop that sells books"],
   ["CUP","BOARD","a cabinet with shelves for dishes and food"],
-  ["CUP","CAKE","a small cake baked in a paper case"],
   ["TEA","CUP","a small cup with a handle for tea"],
 
   /* rooms into objects */
@@ -432,12 +432,20 @@ const WORDS = [
   ["HOUSE","WORK","cleaning and tidying a home"],
   ["HOME","WORK","school work done at home"],
   ["HOME","TOWN","the town where you grew up"],
-  ["HOME","MADE","made at home rather than in a factory"],
   ["HAND","MADE","made by hand rather than by a machine"],
   ["KEY","BOARD","the row of keys you type on"],
   ["KEY","HOLE","the slot a key goes into"],
   ["SIDE","WALK","the paved path beside a road"],
   ["SHOP","KEEPER","someone who runs a shop"],
+
+  /* the chain: each answer's second half starts the next word */
+  ["SHOP","FRONT","the front of a shop, facing the street"],
+  ["FRONT","LINE","the part of an army closest to the enemy"],
+  ["LINE","UP","a row of people waiting, or the players picked for a team"],
+  ["UP","SET","to knock something over, or to make someone unhappy"],
+  ["SET","BACK","a problem that delays your progress"],
+  ["BACK","PACK","a bag you carry on your back"],
+  ["PACK","AGE","something wrapped up to be sent or carried"],
 
   /* school and post */
   ["SCHOOL","BAG","a bag for carrying school books"],
@@ -446,7 +454,6 @@ const WORDS = [
   ["ROOM","MATE","someone who shares your room"],
   ["TEAM","MATE","someone on your side in a game"],
   ["NEWS","PAPER","printed sheets of daily news"],
-  ["POST","CARD","a card sent through the post"],
   ["POST","MAN","someone who delivers the mail"],
   ["POST","OFFICE","the place where you post letters"],
   ["MAIL","BOX","the box a letter is delivered into"],
@@ -454,7 +461,6 @@ const WORDS = [
   /* town */
   ["CHECK","POINT","a place where people are stopped and checked"],
   ["CHECK","OUT","the desk where you pay and leave a hotel"],
-  ["CHECK","IN","the desk where you register at a hotel"],
   ["CROSS","WALK","the marked strip for crossing a road"],
   ["CROSS","WORD","a grid puzzle filled with words"],
   ["BLACK","BOARD","the dark board a teacher writes on"],
@@ -505,7 +511,6 @@ const WORDS = [
 
   /* time and family */
   ["WEEK","END","the last two days of the week"],
-  ["WEEK","DAY","any day from Monday to Friday"],
   ["BIRTH","DAY","the yearly anniversary of the day you were born"],
   ["BIRTH","PLACE","the place where you were born"],
   ["GRAND","SON","the son of your son or daughter"],
@@ -546,7 +551,7 @@ const DIFF_LABEL = { easy: "Short", normal: "Medium", hard: "Long" };
 const DIFF_MAX = { easy: 4, normal: 6, hard: 99 };
 const DAILY_LEN = 10;
 
-/* Deterministic daily chain: same ten words for everyone, per UTC day. */
+/* UTC day index and a seeded PRNG, so everyone gets the same daily chain. */
 function dayNumber() {
   return Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000);
 }
@@ -568,29 +573,48 @@ function seededRandom(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function buildDaily() {
-  const next = seededRandom(hashSeed("fuseword-daily-" + dayNumber()));
-  const taken = Object.create(null);
-  const seq = [];
-  let previous = null;
-  for (let i = 0; i < DAILY_LEN; i += 1) {
-    let pool = DECK.filter(function (w) { return !taken[w.full]; });
-    if (previous) {
-      const linked = pool.filter(function (w) { return w.first === previous; });
-      if (linked.length) pool = linked;
+
+/* Deterministic daily chain: the same linked words for everyone, per UTC day.
+   Every word's second half is the next word's first half, so the run is one
+   real chain from the first fuse to the last. */
+function dailyChain(target) {
+  const rng = seededRandom(hashSeed("fuseword-daily-" + dayNumber()));
+  const shuffle = function (list) {
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
     }
-    if (i === 0) {
-      const starters = pool.filter(function (w) {
-        return DECK.some(function (other) { return other.first === w.second; });
-      });
-      if (starters.length) pool = starters;
+    return list;
+  };
+  let best = [];
+  const walk = function (path, seen) {
+    if (path.length > best.length) best = path.slice();
+    if (path.length === target) return path;
+    const last = path[path.length - 1];
+    const kids = shuffle(DECK.filter(function (w) {
+      return w.first === last.second && !seen[w.full];
+    }));
+    for (let i = 0; i < kids.length; i += 1) {
+      seen[kids[i].full] = true;
+      path.push(kids[i]);
+      const done = walk(path, seen);
+      if (done) return done;
+      path.pop();
+      delete seen[kids[i].full];
     }
-    const pick = pool[Math.floor(next() * pool.length)];
-    taken[pick.full] = true;
-    seq.push(pick);
-    previous = pick.second;
+    return null;
+  };
+  const starts = shuffle(DECK.slice());
+  for (let i = 0; i < starts.length; i += 1) {
+    const seen = Object.create(null);
+    seen[starts[i].full] = true;
+    const path = walk([starts[i]], seen);
+    if (path) return path;
   }
-  return seq;
+  return best;
+}
+function buildDaily() {
+  return dailyChain(DAILY_LEN);
 }
 
 /* ------------------------------------------------------------------
@@ -808,7 +832,7 @@ function paintRound(leftMs) {
     label += " #" + dayNumber();
     if (state.index > 1) {
       const previous = state.seq[state.index - 2];
-      if (previous && previous.second === word.first) label += " · chained from " + word.first;
+      if (previous && previous.second === word.first) label += " · chained from " + previous.full;
     }
   } else {
     label += " · " + DIFF_LABEL[state.diff];
@@ -1070,7 +1094,7 @@ function endRun(reason) {
     complete: ["Daily done", "You fused the whole chain."]
   }[reason] || ["Run over", "That's a wrap."];
 
-  $("endVerdict").textContent = copy[0] + (mode === "daily" ? " · Daily #" + dayNumber() : "");
+  $("endVerdict").textContent = copy[0] + (mode === "daily" ? " · #" + dayNumber() : "");
   $("endTitle").textContent = copy[1];
   $("endScore").textContent = fmt(state.score);
   $("endWords").textContent = state.found;

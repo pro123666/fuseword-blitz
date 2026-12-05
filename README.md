@@ -19,68 +19,86 @@ and every answer teaches you a real English compound word.
 ## How to play
 
 - **Blitz (60 seconds):** score as much as you can before time runs out.
-  Level up every 5 correct answers for +5 seconds.
+  Every 5 correct answers levels you up and adds **+5 seconds**.
 - **Zen:** no timer. Same 3 lives, same scoring — a relaxed run.
-- **Daily Chain:** the second half you just found becomes the first half
-  of the next word (SUNLIGHT → LIGHTHOUSE → HOUSEWORK → WORKSHOP …).
-  Keep the chain alive.
+- **Daily Chain:** ten words in one real chain. The second half you just
+  found is the first half of the next word, for the whole run
+  (MOONLIGHT → LIGHTHOUSE → HOUSEWORK → WORKSHOP → SHOPFRONT …).
+  The chain is seeded by the UTC date, so everyone plays the same one.
 
-- Correct answer: **10 points + 2 per letter**, multiplied by your combo
-  (×1.0 → ×2.0 as your streak grows).
+- Correct answer: **10 points + 2 per letter**, multiplied by your combo.
+- Combo: **×1.0**, then **+0.15** per correct answer in a row, up to **×2.5**.
 - Wrong answer: lose 1 life, combo resets. You have **3 lives**.
-- **Hint** reveals the first letter for −15 points.
-- **Shuffle** re-orders the tiles. **Backspace / Enter** work on keyboard.
+- **Hint** fills the first letter for −15 points (needs 15 points banked).
+- **Shuffle** re-orders the tiles. **Undo**, **Backspace** and **Enter** work.
 - Best score per mode is saved in `localStorage` on your device.
 
-Difficulty: **Easy** (second half ≤ 4 letters), **Normal** (≤ 6),
-**Hard** (any length, up to 8).
+Difficulty: **Short** (second half ≤ 4 letters), **Medium** (≤ 6),
+**Long** (up to 8). Daily Chain ignores difficulty — the chain is fixed.
 
 ## Controls
 
 | Action | How |
 |---|---|
 | Pick a letter | Click / tap a tile, or type A–Z |
-| Undo a letter | Click Backspace button, or press Backspace |
-| Submit | Submit button, or press Enter |
+| Undo a letter | Undo button, or press Backspace |
+| Submit | Fuse button, or press Enter |
 | Shuffle tiles | Shuffle button |
 | Hint (−15 pts) | Hint button |
+| Pass (−1 life) | Pass button |
 
 ## How to run
 
-No build step, no network, no setup, no sound.
+No build step, no network, no setup.
 
-1. Open `game/index.html` in any modern browser (double-click it, or
-   serve it: `python3 -m http.server --directory game` and visit
-   `http://localhost:8000/index.html`).
-2. Pick a mode and difficulty, press **Start game**.
+1. Open `game/index.html` in any modern browser (double-click it).
+2. Or serve it: `node test/serve.mjs` and visit
+   `http://localhost:8123/game/`.
+3. Pick a mode and difficulty, press **Start**.
 
 Works offline and on mobile — the layout is responsive.
+
+## Tests
+
+```sh
+node test/selfcheck.mjs    # word data, structure, self-containment
+node test/logic.test.mjs   # scoring, tiles, hints, the daily chain
+```
+
+`selfcheck` proves the deck holds 161 unique compounds, every clue is
+distinct, and a ten-word linked chain exists. `logic.test.mjs` parses the
+same word table and runs `main.ts`'s functions against it.
 
 ## What's inside
 
 - `game/index.html` — the whole game in one self-contained file
-  (HTML + CSS + JS inline, zero external dependencies).
-- `main.ts` — a short TypeScript outline of the same game logic,
-  kept in sync with the JS in `index.html`.
+  (HTML + CSS + JS inline, zero external dependencies, tiny WebAudio synth).
+- `main.ts` — typed source for the same logic (scoring, tiles, hints,
+  daily chain), kept in sync with the JS in `index.html`.
 - **161 compound words**, all common and unambiguous, each with an
-  accurate clue. No placeholder data. 31 of them chain into each other
-  for Daily Chain mode.
+  accurate clue. 33 of them can start or continue a chain, and the deck
+  holds a 12-word chain for Daily Chain to cut a ten-word run from.
 - Ink-brush / dark-paper look with gold accents, large readable tiles,
   green/red feedback, shake + pop animations.
 
 ## Files
 
 ```
-makefun-word-game/
+fuseword/
 ├── README.md
 ├── main.ts
-└── game/
-    └── index.html
+├── game/
+│   └── index.html
+└── test/
+    ├── selfcheck.mjs
+    ├── logic.test.mjs
+    └── serve.mjs
 ```
 
 ## Notes for the judges
 
-- Original game — not a Wordle / word-chain clone.
-- Starts in seconds, playable offline, self-contained.
-- All words, clues, scoring, timer, lives, combo, levels, hints and
-  the three modes are implemented and working in `game/index.html`.
+- Original game — not a Wordle / word-chain clone: the twist is that the
+  clue describes the whole compound and the first half is handed to you,
+  so you are always reasoning about a missing half, never guessing blind.
+- Starts in seconds, playable offline, self-contained, mobile-friendly.
+- Three modes, combo scoring, three lives, hints, keyboard and touch.

@@ -49,6 +49,30 @@ const starts = new Set(words.map(([first]) => first));
 const links = words.filter(([, second]) => starts.has(second));
 check("daily chain has at least 12 links", links.length >= 12, `${links.length} links`);
 
+// 2b. Daily Chain promises a ten-word chain; prove the deck can produce one.
+const deck = words.map(([first, second]) => ({ first, second, full: first + second }));
+const linkable = new Map();
+for (const w of deck) {
+  if (!linkable.has(w.first)) linkable.set(w.first, []);
+  linkable.get(w.first).push(w);
+}
+let longest = 0;
+function walkChain(path, seen) {
+  if (path.length > longest) longest = path.length;
+  const last = path[path.length - 1];
+  for (const next of linkable.get(last.second) || []) {
+    if (seen.has(next.full)) continue;
+    seen.add(next.full);
+    path.push(next);
+    walkChain(path, seen);
+    path.pop();
+    seen.delete(next.full);
+  }
+}
+for (const w of deck) walkChain([w], new Set([w.full]));
+check("deck can chain ten words in a row", longest >= 10, `longest chain ${longest}`);
+check("the game asks for a ten-word daily chain", /const DAILY_LEN = 10;/.test(html));
+
 // 3. Self-contained: no external scripts, styles, images or fonts.
 const external = [...html.matchAll(/(?:src|href)=["'](https?:)?\/\//gi)].map((m) => m[0]);
 check("no external asset references", external.length === 0, external.join(", "));
