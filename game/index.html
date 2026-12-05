@@ -1,440 +1,1210 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="description" content="FuseWord: a 60-second compound-word blitz. You get a clue and the first half of a word; spell the second half and fuse it.">
 <title>FuseWord — Compound-Word Blitz</title>
 <style>
-:root{--bg:#14100c;--paper:#1e1812;--paper2:#262015;--gold:#d4a017;--gold2:#f0c040;--cream:#f5ead6;--muted:#b8a888;--green:#3fae6a;--red:#d9534f;--line:#3a2f1e}
+:root{
+  --bg:#0b0d10;--bg2:#12161c;--panel:#151a21;--panel2:#1b222b;--line:#28313d;
+  --text:#eef1f5;--dim:#97a3b1;--amber:#f6a52c;--amber-soft:#ffcb73;--amber-dim:#8a5a12;
+  --mint:#48d597;--coral:#ff7a6a;--steel:#69b7ff;--radius:18px;
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:radial-gradient(900px 500px at 50% -10%,#2b2113 0%,var(--bg) 55%);color:var(--cream);font-family:Georgia,'Times New Roman',serif;min-height:100vh;display:flex;justify-content:center;padding:16px}
-#app{width:100%;max-width:680px}
-header{text-align:center;padding:10px 0 14px}
-h1{font-size:42px;letter-spacing:2px;color:var(--gold2);text-shadow:0 2px 0 #000}
-h1 span{color:var(--cream)}
-.sub{color:var(--muted);font-style:italic;margin-top:4px}
-.card{background:linear-gradient(180deg,var(--paper2),var(--paper));border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.hidden{display:none!important}
-.btn{display:inline-block;background:var(--gold);color:#171106;border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit;margin:6px 4px}
-.btn:hover{background:var(--gold2)}
-.btn.ghost{background:transparent;color:var(--cream);border:1px solid var(--gold)}
-.btn.small{padding:8px 14px;font-size:14px}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.mode-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
-.mode{border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;text-align:center;background:#201a12}
-.mode.sel{border-color:var(--gold);background:#332813;box-shadow:0 0 0 2px var(--gold)}
-.mode b{display:block;font-size:18px;color:var(--gold2)}
-.mode small{color:var(--muted)}
-.diff-row,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
-.pill{border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:#201a12}
-.pill.sel{border-color:var(--gold);background:var(--gold);color:#171106;font-weight:700}
-.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.stat{background:#201a12;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:78px;text-align:center}
-.stat b{display:block;font-size:20px;color:var(--gold2)}
-.stat span{font-size:12px;color:var(--muted)}
-#timerWrap{height:12px;background:#201a12;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0}
-#timerBar{height:100%;width:100%;background:linear-gradient(90deg,var(--gold),#ff7a3d);transition:width .2s linear}
-#comboBar{height:8px;background:#201a12;border-radius:999px;overflow:hidden;margin:6px 0}
-#comboFill{height:100%;width:0%;background:var(--green);transition:width .2s}
-.clue{font-size:20px;line-height:1.5;text-align:center;min-height:58px;padding:6px}
-.first{font-size:46px;text-align:center;letter-spacing:4px;color:var(--gold2);font-weight:700}
-.plus{text-align:center;color:var(--muted);font-size:28px;line-height:1}
-#slots{display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap;min-height:56px}
-.slot{width:48px;height:56px;border:2px solid var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;background:#171106}
-.slot.empty{border-style:dashed;border-color:#6b5a35;color:#6b5a35}
-#tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0;min-height:56px}
-.tile{width:48px;height:52px;border-radius:10px;border:1px solid var(--gold);background:#f5ead6;color:#171106;font-size:26px;font-weight:700;cursor:pointer}
-.tile:hover{transform:translateY(-2px)}
-.tile.used{opacity:.25;pointer-events:none}
-.tile:disabled{opacity:.25}
-#msg{min-height:28px;text-align:center;font-weight:700}
-#msg.ok{color:var(--green)} #msg.bad{color:var(--red)}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-.shake{animation:shake .3s}
-@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
-.pop{animation:pop .35s}
-.howto{font-size:15px;line-height:1.7;color:#e8dcc0}
-.howto li{margin-left:20px;margin-bottom:6px}
-.best{color:var(--muted);text-align:center;margin-top:10px}
-.bigscore{font-size:56px;text-align:center;color:var(--gold2)}
-.center{text-align:center}
-@media(max-width:560px){h1{font-size:32px}.first{font-size:36px}.slot,.tile{width:42px;height:50px;font-size:24px}.mode-grid{grid-template-columns:1fr}}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(900px 520px at 50% -160px,rgba(246,165,44,.14),transparent 70%),
+    radial-gradient(700px 400px at 90% 10%,rgba(105,183,255,.06),transparent 65%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 45%);
+  background-attachment:fixed;
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;
+  min-height:100%;
+  display:flex;justify-content:center;
+  padding:18px 16px 40px;
+  -webkit-text-size-adjust:100%;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(circle at 50% 20%,#000,transparent 80%);
+  -webkit-mask-image:radial-gradient(circle at 50% 20%,#000,transparent 80%);
+}
+.app{position:relative;z-index:1;width:100%;max-width:720px}
+
+/* top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:13px;text-transform:uppercase;color:var(--dim)}
+.spark{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(246,165,44,.15),0 0 18px rgba(246,165,44,.8)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.tag{font-size:12px;color:var(--dim);letter-spacing:.06em;white-space:nowrap}
+.icon-btn{
+  width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);
+  color:var(--text);font-size:16px;cursor:pointer;display:grid;place-items:center;
+}
+.icon-btn:hover{border-color:var(--amber-dim);color:var(--amber-soft)}
+.icon-btn[aria-pressed="false"]{color:var(--dim);opacity:.6}
+
+/* shared */
+.screen{display:none}
+.screen.on{display:block}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+.btn{
+  font:inherit;font-weight:700;cursor:pointer;border-radius:999px;border:1px solid transparent;
+  padding:14px 22px;background:var(--amber);color:#20140a;transition:transform .08s ease,background .15s ease,border-color .15s ease;
+}
+.btn:hover{background:var(--amber-soft)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--amber-dim);color:var(--amber-soft);background:transparent}
+.btn.small{padding:10px 14px;font-size:14px;font-weight:600}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn:focus-visible,.icon-btn:focus-visible,.mode:focus-visible,.pill:focus-visible,.tile:focus-visible{
+  outline:2px solid var(--amber-soft);outline-offset:3px;
+}
+
+/* menu */
+.kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber);margin-bottom:10px}
+h1{font-size:clamp(38px,8.4vw,64px);line-height:.95;letter-spacing:-.03em;font-weight:800}
+h1 em{font-style:normal;color:var(--amber)}
+.lede{color:var(--dim);font-size:17px;margin-top:14px;max-width:52ch}
+.lede b{color:var(--text);font-weight:600}
+.menu-card{margin-top:24px;padding:20px}
+.mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mode{
+  position:relative;text-align:left;font:inherit;color:var(--text);cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 14px 14px;
+  display:flex;flex-direction:column;gap:6px;min-height:132px;transition:border-color .15s,background .15s,transform .12s;
+}
+.mode:hover{border-color:var(--amber-dim);transform:translateY(-2px)}
+.mode .no{font-size:11px;letter-spacing:.18em;color:var(--dim)}
+.mode b{font-size:17px;letter-spacing:-.01em}
+.mode small{color:var(--dim);font-size:13px;line-height:1.4}
+.mode .best{margin-top:auto;font-size:12px;color:var(--amber-soft);font-variant-numeric:tabular-nums}
+.mode[aria-pressed="true"]{border-color:var(--amber);background:linear-gradient(180deg,rgba(246,165,44,.13),rgba(246,165,44,.03))}
+.mode[aria-pressed="true"] .no{color:var(--amber)}
+.diff-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.diff-label{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.pills{display:flex;gap:6px}
+.pill{
+  font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--dim);
+}
+.pill:hover{color:var(--text);border-color:var(--amber-dim)}
+.pill[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#20140a}
+.diff-row[hidden]{display:none}
+.start-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.start-row .btn{flex:1 1 auto;min-width:200px;font-size:17px}
+.hint-text{font-size:13px;color:var(--dim)}
+details.rules{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+details.rules summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--dim);list-style:none}
+details.rules summary::-webkit-details-marker{display:none}
+details.rules summary::before{content:"+ ";color:var(--amber)}
+details.rules[open] summary::before{content:"– "}
+details.rules ul{margin:12px 0 0 0;padding-left:18px;color:var(--dim);font-size:14px;line-height:1.7}
+details.rules li{margin-bottom:6px;list-style:disc}
+details.rules b{color:var(--text)}
+.foot-note{text-align:center;color:#6f7c89;font-size:12px;margin-top:18px;line-height:1.7}
+
+/* hud */
+.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.hud-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+.hud-k{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.hud-item b{font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.hud-item b.hot{color:var(--amber-soft)}
+.rail{height:6px;border-radius:999px;background:#202834;overflow:hidden;margin-bottom:16px}
+.rail i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--amber),#ff7a3d);border-radius:999px;transition:width .12s linear}
+.rail.chain i{background:linear-gradient(90deg,var(--steel),var(--mint))}
+
+/* game */
+.game-card{padding:22px 20px 20px}
+.clue-label{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.clue{font-size:clamp(19px,4.4vw,24px);line-height:1.35;min-height:64px;font-weight:500}
+.clue .q{color:var(--amber)}
+.fuse{display:flex;align-items:center;justify-content:center;gap:14px;margin:20px 0 8px;flex-wrap:wrap}
+.half{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:clamp(30px,7vw,44px);font-weight:700;letter-spacing:.08em;color:var(--text)}
+.seam{position:relative;width:34px;height:2px;background:linear-gradient(90deg,transparent,var(--amber-dim),transparent)}
+.seam::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+.slots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.slot{
+  width:clamp(30px,7vw,42px);height:clamp(38px,8.4vw,52px);border-radius:9px;border:2px dashed #3a4552;
+  display:grid;place-items:center;font-weight:800;font-size:clamp(18px,4.6vw,26px);color:var(--text);background:#11161c;
+}
+.slot.filled{border-style:solid;border-color:var(--amber);background:rgba(246,165,44,.1);color:var(--amber-soft)}
+.slot.pop{animation:pop .3s ease}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+.fuse.flash .half,.fuse.flash .slot{border-color:var(--mint);color:var(--mint)}
+.fuse.flash .half{color:var(--mint)}
+.fuse.shake{animation:shake .32s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}60%{transform:translateX(8px)}}
+.tiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 6px;min-height:54px}
+.tile{
+  width:clamp(38px,9vw,52px);height:clamp(44px,10vw,58px);border-radius:11px;cursor:pointer;
+  background:linear-gradient(180deg,#f7efdf,#e7dcc6);color:#1a1409;border:1px solid #c9bda3;
+  font:inherit;font-weight:800;font-size:clamp(20px,5vw,26px);
+  box-shadow:0 3px 0 #b3a689,0 8px 14px -8px rgba(0,0,0,.8);
+  transition:transform .07s ease,box-shadow .07s ease;
+}
+.tile:hover{transform:translateY(-2px);box-shadow:0 5px 0 #b3a689,0 12px 18px -8px rgba(0,0,0,.8)}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 #b3a689}
+.tile.used{visibility:hidden}
+.msg{min-height:28px;text-align:center;font-weight:600;font-size:15px;margin-top:4px}
+.msg.ok{color:var(--mint)}
+.msg.bad{color:var(--coral)}
+.msg.info{color:var(--dim)}
+.msg .pts{color:var(--amber-soft);font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.actions .btn{font-size:14px;padding:10px 14px}
+.actions .primary{background:var(--amber);color:#20140a}
+.game-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin-top:14px}
+.game-meta button{background:none;border:0;color:var(--dim);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.game-meta button:hover{color:var(--coral)}
+
+/* end */
+.end-card{padding:26px 22px 22px;text-align:center}
+.end-verdict{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber)}
+.end-card h2{font-size:clamp(26px,6vw,38px);letter-spacing:-.02em;margin:6px 0 10px}
+.big-score{font-size:clamp(56px,15vw,88px);line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.big-score .pts{font-size:.32em;color:var(--dim);font-weight:600;letter-spacing:0;margin-left:6px}
+.end-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 4px}
+.end-stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.end-stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.end-stats span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.end-best{color:var(--mint);font-weight:600;font-size:14px;margin-top:12px;min-height:20px}
+.end-words{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:16px 0 4px}
+.chip{font-size:12px;padding:5px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--dim);letter-spacing:.03em}
+.chip b{color:var(--text);font-weight:700}
+.end-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.end-actions .btn{min-width:150px}
+.share{margin-top:14px;font-size:13px;color:var(--dim);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+
+@media(max-width:620px){
+  .mode-grid{grid-template-columns:1fr}
+  .mode{min-height:0;padding:14px}
+  .mode .best{margin-top:2px}
+  .hud{grid-template-columns:repeat(3,1fr)}
+  .hud-item:nth-child(4),.hud-item:nth-child(5){grid-column:span 1}
+  .tag{display:none}
+  .game-card{padding:18px 14px}
+}
+@media(max-width:380px){
+  .hud{grid-template-columns:repeat(2,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
-<div id="app">
-<header><h1>Fuse<span>Word</span></h1><p class="sub">Compound-Word Blitz — fuse two halves, beat the clock.</p></header>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="spark" aria-hidden="true"></span>FuseWord</div>
+    <div class="topbar-right">
+      <span class="tag">Compound-Word Blitz</span>
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound on" title="Sound on">♪</button>
+    </div>
+  </header>
 
-<!-- START SCREEN -->
-<div id="startScreen" class="card">
-  <h2 style="text-align:center;color:var(--gold2)">How to play</h2>
-  <ol class="howto">
-    <li>You get a <b>clue</b> and the <b>first half</b> of a compound word — e.g. FIRE + ___ , “a glowing insect at night”.</li>
-    <li>Tap letter tiles (or type on your keyboard) to spell the second half — <b>FLY → FIREFLY</b>.</li>
-    <li>Correct = points + a bigger combo. Wrong = lose a life and your combo resets. 3 lives.</li>
-    <li>Level up every 5 correct answers. In Blitz you get +5 seconds per level.</li>
-    <li>Hint reveals the first letter, but costs 15 points.</li>
-  </ol>
-  <div class="mode-grid" id="modeGrid">
-    <div class="mode sel" data-mode="blitz"><b>⚡ Blitz</b><small>60 seconds<br>fast + tense</small></div>
-    <div class="mode" data-mode="zen"><b>🍵 Zen</b><small>no timer<br>relaxed</small></div>
-    <div class="mode" data-mode="chain"><b>⛓ Daily Chain</b><small>each answer feeds<br>the next word</small></div>
-  </div>
-  <div class="diff-row" id="diffRow">
-    <span>Difficulty:</span>
-    <button class="pill sel" data-diff="easy">Easy</button>
-    <button class="pill" data-diff="normal">Normal</button>
-    <button class="pill" data-diff="hard">Hard</button>
-  </div>
-  <div class="center">
-    <button class="btn" id="startBtn">▶ Start game</button>
-    <button class="btn ghost" id="howBtn">How to play</button>
-  </div>
-  <p class="best" id="bestLine">Best Blitz: 0 · Best Zen: 0 · Best Chain: 0</p>
-  <p class="best">No account, no network, no sound. Your best score is saved on this device only.</p>
+  <!-- MENU -->
+  <section class="screen on" id="menu" aria-labelledby="menuTitle">
+    <p class="kicker">Two halves. One word. Go.</p>
+    <h1 id="menuTitle">Fuse <em>words</em><br>before the clock.</h1>
+    <p class="lede">Every round hands you a clue and the first half of a compound word. Spell the second half and watch it fuse: <b>FIRE + FLY = FIREFLY</b>.</p>
+
+    <div class="card menu-card">
+      <div class="mode-grid" id="modeGrid" role="group" aria-label="Game mode">
+        <button class="mode" type="button" data-mode="blitz" aria-pressed="true">
+          <span class="no">01</span><b>Blitz</b><small>60 seconds. Combo up, lives down, one last fuse.</small>
+          <span class="best" data-best="blitz">Best 0</span>
+        </button>
+        <button class="mode" type="button" data-mode="zen" aria-pressed="false">
+          <span class="no">02</span><b>Zen</b><small>No clock. Same three lives. Think it through.</small>
+          <span class="best" data-best="zen">Best 0</span>
+        </button>
+        <button class="mode" type="button" data-mode="daily" aria-pressed="false">
+          <span class="no">03</span><b>Daily Chain</b><small>Today's ten words. Each answer feeds the next.</small>
+          <span class="best" data-best="daily">Best 0</span>
+        </button>
+      </div>
+
+      <div class="diff-row" id="diffRow">
+        <span class="diff-label">Second half</span>
+        <div class="pills" role="group" aria-label="Difficulty">
+          <button class="pill" type="button" data-diff="easy" aria-pressed="true">Short</button>
+          <button class="pill" type="button" data-diff="normal" aria-pressed="false">Medium</button>
+          <button class="pill" type="button" data-diff="hard" aria-pressed="false">Long</button>
+        </div>
+      </div>
+
+      <div class="start-row">
+        <button class="btn" id="startBtn" type="button">Start Blitz</button>
+        <span class="hint-text" id="startHint">60s · 3 lives · combo ×2.5 max</span>
+      </div>
+
+      <details class="rules">
+        <summary>How to play</summary>
+        <ul>
+          <li><b>Read the clue, finish the word.</b> The first half is given; spell the second half with the letter tiles or your keyboard.</li>
+          <li><b>Score.</b> 10 points plus 2 per letter, times your combo. Each correct word raises the combo, up to <b>×2.5</b>.</li>
+          <li><b>Three lives.</b> A wrong word or a pass costs one. Lose all three and the run ends.</li>
+          <li><b>Blitz</b> gives you 60 seconds and +5 seconds every 5 correct words. <b>Zen</b> has no clock. <b>Daily Chain</b> is today's fixed ten-word chain: the answer you find becomes the first half of the next clue.</li>
+          <li><b>Hint</b> drops in the first letter for 15 points. <b>Shuffle</b> reorders the tiles. <b>Enter</b> submits, <b>Backspace</b> undoes.</li>
+        </ul>
+      </details>
+    </div>
+    <p class="foot-note">161 compound words · three modes · no account, no network<br>Best scores live on this device alone.</p>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="game" aria-labelledby="clue">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-k">Score</span><b id="hScore">0</b></div>
+      <div class="hud-item"><span class="hud-k">Combo</span><b id="hCombo">×1.0</b></div>
+      <div class="hud-item"><span class="hud-k">Lives</span><b id="hLives">♥♥♥</b></div>
+      <div class="hud-item"><span class="hud-k" id="hFourthK">Level</span><b id="hFourth">1</b></div>
+      <div class="hud-item"><span class="hud-k" id="hTimeK">Time</span><b id="hTime">60</b></div>
+    </div>
+    <div class="rail" id="rail"><i id="railFill"></i></div>
+
+    <div class="card game-card">
+      <p class="clue-label" id="modeLabel">Blitz · Short</p>
+      <p class="clue" id="clue"></p>
+      <div class="fuse" id="fuse">
+        <span class="half" id="halfA">FIRE</span>
+        <span class="seam" aria-hidden="true"></span>
+        <span class="slots" id="slots" aria-label="Your answer"></span>
+      </div>
+      <div class="tiles" id="tiles" aria-label="Letter tiles"></div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button class="btn primary small" id="submitBtn" type="button">Fuse (Enter)</button>
+        <button class="btn ghost small" id="undoBtn" type="button">Undo</button>
+        <button class="btn ghost small" id="shuffleBtn" type="button">Shuffle</button>
+        <button class="btn ghost small" id="hintBtn" type="button">Hint −15</button>
+        <button class="btn ghost small" id="passBtn" type="button">Pass −1 life</button>
+      </div>
+      <div class="game-meta">
+        <span id="progressNote"></span>
+        <button type="button" id="quitBtn">Quit run</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="end" aria-labelledby="endTitle">
+    <div class="card end-card">
+      <p class="end-verdict" id="endVerdict">Time</p>
+      <h2 id="endTitle">That was the clock.</h2>
+      <div class="big-score"><span id="endScore">0</span><span class="pts">pts</span></div>
+      <div class="end-stats">
+        <div><b id="endWords">0</b><span>Words</span></div>
+        <div><b id="endAccuracy">0%</b><span>Accuracy</span></div>
+        <div><b id="endCombo">×1.0</b><span>Best combo</span></div>
+      </div>
+      <p class="end-best" id="endBest"></p>
+      <div class="end-words" id="endFound"></div>
+      <div class="end-actions">
+        <button class="btn" id="againBtn" type="button">Play again</button>
+        <button class="btn ghost" id="menuBtn" type="button">Change mode</button>
+      </div>
+      <p class="share" id="share"></p>
+    </div>
+  </section>
 </div>
 
-<!-- HOW TO PLAY PANEL -->
-<div id="howPanel" class="card hidden">
-  <h2 style="color:var(--gold2)">How to play — in detail</h2>
-  <ul class="howto">
-    <li><b>Goal:</b> complete as many compound words as you can.</li>
-    <li><b>Controls:</b> click / tap tiles, type letters, <b>Backspace</b> to undo, <b>Enter</b> to submit.</li>
-    <li><b>Scoring:</b> 10 points + 2 per letter, multiplied by your combo (up to ×2). Streaks matter.</li>
-    <li><b>Lives:</b> 3. A wrong answer or a timeout on a word costs 1 life in Blitz / Zen.</li>
-    <li><b>Chain mode:</b> the second half you just found becomes the first half of the next word. Keep the chain alive.</li>
-    <li><b>Daily Chain</b> is the same chain idea — play it once a day and try to beat yesterday.</li>
-  </ul>
-  <div class="center"><button class="btn" id="backBtn">Back</button></div>
-</div>
-
-<!-- GAME SCREEN -->
-<div id="gameScreen" class="card hidden">
-  <div class="stats">
-    <div class="stat"><b id="score">0</b><span>Score</span></div>
-    <div class="stat"><b id="combo">×1.0</b><span>Combo</span></div>
-    <div class="stat"><b id="lives">♥♥♥</b><span>Lives</span></div>
-    <div class="stat"><b id="level">1</b><span>Level</span></div>
-    <div class="stat"><b id="found">0</b><span>Found</span></div>
-    <div class="stat"><b id="timeLeft">60s</b><span>Time</span></div>
-  </div>
-  <div id="timerWrap"><div id="timerBar"></div></div>
-  <div id="comboBar"><div id="comboFill"></div></div>
-  <p class="center" style="color:var(--muted)" id="modeLabel">Blitz · Easy</p>
-  <p class="clue" id="clue">Clue appears here.</p>
-  <div class="first"><span id="firstHalf">FIRE</span> <span style="color:var(--muted)">+</span> <span id="answerPreview" style="color:#6b5a35">___</span></div>
-  <div class="plus">↓ spell the second half ↓</div>
-  <div id="slots"></div>
-  <div id="tiles"></div>
-  <div id="msg"></div>
-  <div class="row">
-    <button class="btn small" id="submitBtn">✓ Submit (Enter)</button>
-    <button class="btn ghost small" id="backBtn2">⌫ Backspace</button>
-    <button class="btn ghost small" id="shuffleBtn">⇄ Shuffle</button>
-    <button class="btn ghost small" id="hintBtn">💡 Hint (−15)</button>
-    <button class="btn ghost small" id="quitBtn">Quit</button>
-  </div>
-</div>
-
-<!-- END SCREEN -->
-<div id="endScreen" class="card hidden">
-  <h2 class="center" style="color:var(--gold2)">Time's up — well played!</h2>
-  <div class="bigscore" id="finalScore">0</div>
-  <p class="center" id="finalLine">Words found: 0 · Accuracy: 0% · Best streak: 0</p>
-  <p class="center" id="newBest" style="color:var(--green);font-weight:700"></p>
-  <div id="foundList" style="margin:14px 0;line-height:1.8;text-align:center;color:#e8dcc0"></div>
-  <div class="center">
-    <button class="btn" id="againBtn">↻ Play again</button>
-    <button class="btn ghost" id="menuBtn">Main menu</button>
-  </div>
-</div>
-
-<p class="best">FuseWord · an original word game · 130+ compound words · built for make.fun</p>
-</div>
 <script>
-// 130 compound words: [first, second, clue] — all common, unambiguous.
-const WORDS=[
-["FIRE","FLY","a glowing insect that lights up at night"],
-["SUN","FLOWER","a tall yellow flower that turns to the sun"],
-["RAIN","BOW","a colourful arc in the sky after rain"],
-["BUTTER","FLY","an insect with colourful wings"],
-["STAR","FISH","a sea creature with five arms"],
-["MOON","LIGHT","soft light from the moon"],
-["SNOW","MAN","a figure built from packed snow"],
-["FOOT","BALL","a sport played by kicking a ball"],
-["BASKET","BALL","a sport played by shooting a ball through a hoop"],
-["BASE","BALL","a sport played with a bat and a ball"],
-["HAND","SHAKE","a greeting where two people clasp hands"],
-["BOOK","SHELF","furniture where books are stored"],
-["BOOK","MARK","a small item that saves your place in a book"],
-["BOOK","STORE","a shop that sells books"],
-["BOOK","WORM","someone who loves reading"],
-["KEY","BOARD","the device you type on"],
-["BOARD","WALK","a wooden path along a beach"],
-["WALK","WAY","a path for people on foot"],
-["SIDE","WALK","a paved path beside a road"],
-["SUN","LIGHT","bright light from the sun"],
-["LIGHT","HOUSE","a tall tower that guides ships"],
-["HOUSE","BOAT","a boat that people live on"],
-["HOUSE","WORK","household chores and cleaning"],
-["WORK","SHOP","a place where people make or fix things"],
-["SHOP","KEEPER","a person who runs a shop"],
-["SEA","SIDE","the area by the sea"],
-["SEA","SHORE","land along the edge of the sea"],
-["STAR","LIGHT","light from a star"],
-["SUN","SET","when the sun goes down in the evening"],
-["SUN","RISE","when the sun comes up in the morning"],
-["FIRE","WORK","explosives that light up the night sky"],
-["FIRE","PLACE","an opening in a wall where a fire burns"],
-["FIRE","MAN","a person who puts out fires"],
-["WATER","FALL","water falling from a high rock"],
-["WATER","MELON","a large green fruit with red flesh"],
-["WATER","PROOF","able to keep water out"],
-["RAIN","COAT","a coat worn to keep dry in rain"],
-["RAIN","DROP","a small drop of rain"],
-["SNOW","FLAKE","a small crystal of snow"],
-["SNOW","STORM","a heavy fall of snow with strong wind"],
-["SNOW","BALL","a ball made of packed snow"],
-["THUNDER","STORM","a storm with thunder and lightning"],
-["EARTH","QUAKE","a sudden shaking of the ground"],
-["SEA","FOOD","food made from fish and shellfish"],
-["SEA","SON","one of spring, summer, autumn or winter"],
-["SUN","GLASSES","eyewear that protects your eyes from the sun"],
-["EYE","GLASSES","eyewear that helps you see"],
-["EYE","BALL","the round part of your eye"],
-["EYE","BROW","the line of hair above your eye"],
-["TOOTH","BRUSH","a tool for cleaning teeth"],
-["TOOTH","PASTE","paste you put on a toothbrush"],
-["HAIR","BRUSH","a tool for brushing hair"],
-["HAIR","CUT","shortening of hair by a barber"],
-["BACK","PACK","a bag carried on your back"],
-["BACK","YARD","the area behind a house"],
-["BACK","GROUND","the area behind the main scene"],
-["PLAY","GROUND","a place where children play outside"],
-["PLAY","ROOM","a room for children to play in"],
-["BED","ROOM","the room where you sleep"],
-["BED","TIME","the time to go to sleep"],
-["BATH","ROOM","a room with a bath or shower"],
-["BATH","TUB","a tub you bathe in"],
-["LIVING","ROOM","the main room in a house"],
-["CLASS","ROOM","a room where students learn"],
-["KEY","CHAIN","a ring that holds keys"],
-["NOTE","BOOK","a book for writing notes"],
-["NOTE","PAD","a pad of paper for notes"],
-["POST","CARD","a card sent by post"],
-["POST","MAN","a person who delivers mail"],
-["POST","OFFICE","a place where you send mail"],
-["MAIL","BOX","a box where mail is delivered"],
-["NEWS","PAPER","a paper with the daily news"],
-["NEWS","STAND","a stall selling newspapers"],
-["CUP","CAKE","a small cake baked in a cup"],
-["CUP","BOARD","a cabinet for cups and dishes"],
-["TEA","CUP","a small cup for tea"],
-["TEA","POT","a pot for making tea"],
-["COFFEE","BEAN","a seed used to make coffee"],
-["COFFEE","SHOP","a place that sells coffee"],
-["ICE","CREAM","a cold sweet dessert"],
-["ICE","BERG","a large block of ice in the sea"],
-["ICE","BOX","an insulated box for keeping food cold"],
-["POP","CORN","food made from heated corn kernels"],
-["HOT","DOG","a sausage in a bun"],
-["SAND","WICH","food with filling between bread"],
-["SAND","CASTLE","a castle shape built from sand"],
-["SAND","BOX","a box of sand for children to play in"],
-["PLAY","MATE","a friend you play with"],
-["CLASS","MATE","a student in the same class"],
-["ROOM","MATE","a person you share a room with"],
-["TEAM","MATE","a person on the same team"],
-["SCHOOL","BAG","a bag for carrying school books"],
-["SCHOOL","BUS","a bus that takes children to school"],
-["HOME","WORK","school work done at home"],
-["HOME","TOWN","the town where you grew up"],
-["HOME","MADE","made at home, not in a factory"],
-["HAND","MADE","made by hand, not by machine"],
-["HAND","BAG","a bag carried in the hand"],
-["HAND","WRITING","writing done by hand"],
-["HAND","CUFFS","metal rings used to restrain wrists"],
-["FOOT","PRINT","a mark left by a foot"],
-["FOOT","STEP","one step taken while walking"],
-["FOOT","PATH","a path for walking"],
-["FINGER","PRINT","a mark left by a fingertip"],
-["FINGER","NAIL","the hard covering at the end of a finger"],
-["TOE","NAIL","the hard covering at the end of a toe"],
-["ARM","CHAIR","a chair with supports for your arms"],
-["ARM","PIT","the area under your arm"],
-["EAR","RING","jewellery worn on the ear"],
-["NECK","LACE","a piece of jewellery worn round the neck"],
-["WRIST","WATCH","a watch worn on the wrist"],
-["OVER","COAT","a long warm coat worn outside"],
-["UNDER","WEAR","clothes worn under other clothes"],
-["UNDER","STAND","to know what someone means"],
-["OVER","COME","to manage to deal with a difficulty"],
-["OUT","COME","the result of something"],
-["IN","COME","money that comes in regularly"],
-["DAY","LIGHT","light during the day"],
-["DAY","DREAM","a pleasant dream while awake"],
-["NIGHT","MARE","a frightening dream"],
-["NIGHT","CLUB","a place with music and dancing at night"],
-["DAY","TIME","the period during the day"],
-["NIGHT","TIME","the period during the night"],
-["SUN","DAY","the day of the week after Saturday"],
-["WEEK","END","the last two days of the week"],
-["WEEK","DAY","any day from Monday to Friday"],
-["BIRTH","DAY","the day you were born"],
-["BIRTH","PLACE","the place where you were born"],
-["GRAND","SON","the son of your son or daughter"],
-["GRAND","DAUGHTER","the daughter of your son or daughter"],
-["GRAND","FATHER","the father of your mother or father"],
-["GRAND","MOTHER","the mother of your mother or father"],
-["HONEY","MOON","a trip taken after a wedding"],
-["HONEY","BEE","an insect that makes honey"],
-["LADY","BUG","a small red beetle with black spots"],
-["DRAGON","FLY","an insect with long thin wings near water"],
-["GRASS","HOPPER","an insect that jumps in grass"],
-["BUTTER","CUP","a small yellow flower"],
-["BLUE","BERRY","a small blue fruit"],
-["STRAW","BERRY","a red fruit with seeds on the outside"],
-["BLACK","BERRY","a dark purple fruit"],
-["BLACK","BOARD","a board teachers write on"],
-["BLACK","SMITH","a person who makes things from iron"],
-["GOLD","FISH","a small orange fish kept as a pet"],
-["GOLD","SMITH","a person who makes jewellery from gold"],
-["AIR","PORT","a place where planes take off and land"],
-["AIR","PLANE","a vehicle that flies in the sky"],
-["FIRE","TRUCK","a vehicle used by firefighters"],
-["FIRE","CRACKER","a small explosive that pops"],
-["SKY","SCRAPER","a very tall building"],
-["SKY","LINE","the outline of buildings against the sky"],
-["DOWN","TOWN","the central part of a city"],
-["DOWN","STAIRS","stairs going down"],
-["UP","STAIRS","stairs going up"],
-["CROSS","ROAD","a place where roads cross"],
-["CROSS","WALK","a place where people cross a road"],
-["CROSS","WORD","a puzzle with words in a grid"],
-["JIG","SAW","a puzzle cut into pieces"],
-["CHECK","POINT","a place where people are checked"],
-["CHECK","OUT","the time you leave a hotel"],
-["CHECK","IN","the time you arrive at a hotel"]
+"use strict";
+
+/* ------------------------------------------------------------------
+   FuseWord — 161 compound words.
+   Each entry: [first half, second half, clue for the whole word].
+   Every second half is what the player spells; every full word is a
+   real English compound, and no two entries share one.
+------------------------------------------------------------------ */
+const WORDS = [
+  /* nature and weather */
+  ["FIRE","FLY","a glowing insect that lights up at night"],
+  ["SUN","FLOWER","a tall yellow flower that turns to follow the sun"],
+  ["RAIN","BOW","the arc of colour that appears after rain"],
+  ["THUNDER","STORM","a storm with thunder and lightning"],
+  ["SNOW","FLAKE","one small crystal of falling snow"],
+  ["SNOW","STORM","heavy snow driven by a strong wind"],
+  ["SNOW","MAN","a figure built out of packed snow"],
+  ["SNOW","BALL","a ball of packed snow"],
+  ["WATER","FALL","water dropping from a high rock"],
+  ["WATER","MELON","a large green fruit with red flesh"],
+  ["RAIN","COAT","a coat worn to stay dry in rain"],
+  ["RAIN","DROP","one small drop of rain"],
+  ["MOON","LIGHT","the soft light that comes from the moon"],
+  ["SUN","LIGHT","the bright light that comes from the sun"],
+  ["SUN","RISE","the moment the sun comes up"],
+  ["SUN","SET","the moment the sun goes down"],
+  ["STAR","LIGHT","the faint light that reaches us from the stars"],
+  ["STAR","FISH","a sea creature shaped like a five-pointed star"],
+  ["SEA","SHORE","the land along the edge of the sea"],
+  ["SEA","GULL","a grey and white bird of the coast"],
+  ["SEA","SIDE","the part of a town that faces the sea"],
+  ["SEA","FOOD","fish and shellfish eaten as food"],
+  ["SAND","CASTLE","a castle built out of wet sand"],
+  ["SAND","BOX","a low box of sand for children to dig in"],
+  ["EARTH","QUAKE","a sudden shaking of the ground"],
+  ["ICE","BERG","a huge block of ice floating in the sea"],
+  ["ICE","CREAM","a sweet frozen dessert"],
+  ["WIND","MILL","a mill whose sails turn in the wind"],
+  ["SKY","LINE","the outline of a city against the sky"],
+  ["SKY","SCRAPER","a very tall building"],
+  ["DAY","LIGHT","the natural light of daytime"],
+  ["MOON","BEAM","a ray of light from the moon"],
+  ["WIND","SHIELD","the front window of a car"],
+  ["WATER","PROOF","made so that water cannot get through"],
+  ["ICE","BOX","an insulated box that keeps food cold"],
+  ["SUN","BURN","red sore skin from too much sun"],
+
+  /* body */
+  ["EYE","BALL","the round part of the eye"],
+  ["EYE","BROW","the line of hair above the eye"],
+  ["EYE","LID","the fold of skin that closes over the eye"],
+  ["EYE","GLASSES","lenses worn to see better"],
+  ["SUN","GLASSES","dark lenses that keep the glare out"],
+  ["FINGER","NAIL","the hard plate at the end of a finger"],
+  ["FINGER","PRINT","the mark a fingertip leaves"],
+  ["TOOTH","BRUSH","a small brush for cleaning teeth"],
+  ["TOOTH","PASTE","paste squeezed onto a toothbrush"],
+  ["HAIR","CUT","a trim given by a barber"],
+  ["HAND","SHAKE","a greeting where two people clasp hands"],
+  ["HAND","WRITING","the way a person writes by hand"],
+  ["FOOT","BALL","a game played by kicking a ball"],
+  ["FOOT","PRINT","a mark left by a foot"],
+  ["FOOT","STEP","the sound or mark of one step"],
+  ["HEART","BEAT","the thump the heart makes"],
+
+  /* body into feeling and news */
+  ["HEAD","ACHE","a pain in the head"],
+  ["TOOTH","ACHE","a pain in a tooth"],
+  ["HEART","BREAK","grief at the end of a love affair"],
+  ["HEAD","LINE","the title above a news story"],
+  ["HEAD","LIGHT","the lamp on the front of a car"],
+  ["BACK","BONE","the column of bones down the back"],
+  ["BODY","GUARD","someone paid to protect a person"],
+  ["BOOK","WORM","someone who reads all the time"],
+  ["NIGHT","MARE","a frightening dream"],
+  ["DAY","DREAM","a pleasant wander of the mind while awake"],
+
+  /* rooms */
+  ["BED","ROOM","the room where you sleep"],
+  ["BED","TIME","the time set for going to sleep"],
+  ["BATH","ROOM","the room with a bath or shower"],
+  ["BATH","TUB","the tub you bathe in"],
+  ["LIVING","ROOM","the main room where people sit"],
+  ["CLASS","ROOM","the room where a class is taught"],
+  ["PLAY","ROOM","a room set aside for play"],
+  ["PLAY","GROUND","the open area where children play"],
+  ["PLAY","MATE","a friend a child plays with"],
+  ["WORK","SHOP","a room where things are made or fixed"],
+  ["BOOK","SHELF","a shelf that holds books"],
+  ["BOOK","MARK","a strip that saves your place in a book"],
+  ["BOOK","STORE","a shop that sells books"],
+  ["CUP","BOARD","a cabinet with shelves for dishes and food"],
+  ["CUP","CAKE","a small cake baked in a paper case"],
+  ["TEA","CUP","a small cup with a handle for tea"],
+
+  /* rooms into objects */
+  ["TEA","POT","a lidded pot for brewing tea"],
+  ["NOTE","BOOK","a book of blank pages for notes"],
+  ["LAMP","SHADE","the cover that softens a lamp's light"],
+  ["DOOR","BELL","the button that rings at the front door"],
+  ["DOOR","WAY","the opening that a door fills"],
+  ["FIRE","PLACE","the hearth where a fire burns indoors"],
+  ["FIRE","MAN","someone who puts out fires"],
+  ["FIRE","TRUCK","the vehicle firefighters ride in"],
+  ["FIRE","WORK","a tube that bursts into coloured light"],
+  ["FIRE","CRACKER","a small firework that bangs"],
+  ["LIGHT","HOUSE","a tower whose lamp warns ships off rocks"],
+  ["KEY","CHAIN","a ring that keeps keys together"],
+
+  /* home into work */
+  ["HOUSE","BOAT","a boat that people live on"],
+  ["HOUSE","WORK","cleaning and tidying a home"],
+  ["HOME","WORK","school work done at home"],
+  ["HOME","TOWN","the town where you grew up"],
+  ["HOME","MADE","made at home rather than in a factory"],
+  ["HAND","MADE","made by hand rather than by a machine"],
+  ["KEY","BOARD","the row of keys you type on"],
+  ["KEY","HOLE","the slot a key goes into"],
+  ["SIDE","WALK","the paved path beside a road"],
+  ["SHOP","KEEPER","someone who runs a shop"],
+
+  /* school and post */
+  ["SCHOOL","BAG","a bag for carrying school books"],
+  ["SCHOOL","BUS","the bus that takes children to school"],
+  ["CLASS","MATE","someone in your class at school"],
+  ["ROOM","MATE","someone who shares your room"],
+  ["TEAM","MATE","someone on your side in a game"],
+  ["NEWS","PAPER","printed sheets of daily news"],
+  ["POST","CARD","a card sent through the post"],
+  ["POST","MAN","someone who delivers the mail"],
+  ["POST","OFFICE","the place where you post letters"],
+  ["MAIL","BOX","the box a letter is delivered into"],
+
+  /* town */
+  ["CHECK","POINT","a place where people are stopped and checked"],
+  ["CHECK","OUT","the desk where you pay and leave a hotel"],
+  ["CHECK","IN","the desk where you register at a hotel"],
+  ["CROSS","WALK","the marked strip for crossing a road"],
+  ["CROSS","WORD","a grid puzzle filled with words"],
+  ["BLACK","BOARD","the dark board a teacher writes on"],
+  ["BLACK","SMITH","someone who works hot iron"],
+  ["JIG","SAW","a picture cut into interlocking pieces"],
+
+  /* screen and net */
+  ["LAP","TOP","a folding computer you use on your lap"],
+  ["SCREEN","SHOT","a picture of a screen taken by the device"],
+  ["PASS","WORD","the secret word that lets you into an account"],
+  ["FIRE","WALL","a barrier that keeps a network safe"],
+  ["DOWN","LOAD","to copy a file from the internet onto your device"],
+  ["UP","LOAD","to send a file from your device to the internet"],
+  ["WEB","SITE","a set of linked pages on the internet"],
+  ["SOFT","WARE","the programs a computer runs"],
+
+  /* food and creatures */
+  ["BUTTER","FLY","an insect with big colourful wings"],
+  ["BUTTER","CUP","a small yellow meadow flower"],
+  ["DRAGON","FLY","a long-bodied insect that hovers over water"],
+  ["GRASS","HOPPER","an insect that jumps through long grass"],
+  ["LADY","BUG","a small red beetle with black spots"],
+  ["HONEY","BEE","an insect that makes honey"],
+  ["HONEY","MOON","a trip taken just after a wedding"],
+  ["PAN","CAKE","a flat cake fried in a pan"],
+  ["POP","CORN","corn kernels heated until they burst"],
+  ["HOT","DOG","a sausage served in a long bun"],
+  ["COFFEE","BEAN","the seed that coffee is made from"],
+  ["COFFEE","SHOP","a place that sells coffee to drink"],
+  ["PEA","NUT","a small nut roasted and salted"],
+  ["EGG","PLANT","a purple vegetable used in cooking"],
+
+  /* travel */
+  ["AIR","PORT","a place where planes take off and land"],
+  ["AIR","PLANE","a powered vehicle that flies"],
+  ["HIGH","WAY","a wide road built for fast traffic"],
+  ["RAIL","WAY","the track a train runs on"],
+  ["MOTOR","BIKE","a two-wheeled vehicle with an engine"],
+  ["SAIL","BOAT","a boat driven by the wind"],
+  ["TOWN","HALL","the building where a town's council meets"],
+  ["COURT","YARD","an open space enclosed by buildings"],
+
+  /* sport */
+  ["BASKET","BALL","a game where you shoot a ball through a hoop"],
+  ["BASE","BALL","a game played with a bat and a ball"],
+  ["VOLLEY","BALL","a game where two teams hit a ball over a net"],
+  ["HAND","BALL","a game where players throw a ball into a goal"],
+
+  /* time and family */
+  ["WEEK","END","the last two days of the week"],
+  ["WEEK","DAY","any day from Monday to Friday"],
+  ["BIRTH","DAY","the yearly anniversary of the day you were born"],
+  ["BIRTH","PLACE","the place where you were born"],
+  ["GRAND","SON","the son of your son or daughter"],
+  ["GRAND","FATHER","the father of your mother or father"],
+  ["GRAND","MOTHER","the mother of your mother or father"],
+  ["SUN","DAY","the day of the week after Saturday"],
+  ["NIGHT","CLUB","a place with music and dancing late at night"]
 ];
-const $=id=>document.getElementById(id);
-let mode='blitz', diff='easy', score=0, streak=0, bestStreak=0, lives=3, level=1, found=0, correct=0, attempts=0;
-let timeLeft=60, timer=null, current=null, guess=[], tiles=[], usedWords=new Set(), chainFirst=null, foundWords=[], hintUsed=false, startTime=0;
-function bestKey(m){return 'fuseword_best_'+m}
-function getBest(m){try{return +(localStorage.getItem(bestKey(m))||0)}catch(e){return 0}}
-function setBest(m,v){try{localStorage.setItem(bestKey(m),String(v))}catch(e){}}
-function updateBestLine(){$('bestLine').textContent='Best Blitz: '+getBest('blitz')+' · Best Zen: '+getBest('zen')+' · Best Chain: '+getBest('chain')}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function pool(){
-  let p=WORDS.filter(w=>!usedWords.has(w[0]+w[1]));
-  if(diff==='easy') p=p.filter(w=>w[1].length<=4);
-  else if(diff==='normal') p=p.filter(w=>w[1].length<=6);
-  if(!p.length){usedWords.clear(); return pool()}
-  return p;
-}
-function pickWord(){
-  if(mode==='chain' && chainFirst){
-    const cands=WORDS.filter(w=>w[0]===chainFirst && !usedWords.has(w[0]+w[1]));
-    if(cands.length) return cands[Math.floor(Math.random()*cands.length)];
+
+const DECK = WORDS.map(function (row) {
+  return { first: row[0], second: row[1], clue: row[2], full: row[0] + row[1] };
+});
+
+/* ------------------------------------------------------------------
+   Small helpers
+------------------------------------------------------------------ */
+const $ = function (id) { return document.getElementById(id); };
+const clamp = function (n, lo, hi) { return Math.max(lo, Math.min(hi, n)); };
+
+const store = {
+  get: function (key, fallback) {
+    try {
+      const raw = window.localStorage.getItem("fw:" + key);
+      return raw === null ? fallback : raw;
+    } catch (err) { return fallback; }
+  },
+  set: function (key, value) {
+    try { window.localStorage.setItem("fw:" + key, String(value)); } catch (err) { /* private mode */ }
   }
-  const p=pool(); return p[Math.floor(Math.random()*p.length)];
+};
+
+const MODES = {
+  blitz: { label: "Blitz", seconds: 60 },
+  zen: { label: "Zen", seconds: 0 },
+  daily: { label: "Daily Chain", seconds: 0 }
+};
+const DIFF_LABEL = { easy: "Short", normal: "Medium", hard: "Long" };
+const DIFF_MAX = { easy: 4, normal: 6, hard: 99 };
+const DAILY_LEN = 10;
+
+/* Deterministic daily chain: same ten words for everyone, per UTC day. */
+function dayNumber() {
+  return Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000);
 }
-function buildTiles(){
-  const ans=current[1].split('');
-  const letters=[...ans];
-  const distract='AEIOUSTRNMLPDCGBK'.split('');
-  while(letters.length<Math.min(10,ans.length+4)) letters.push(distract[Math.floor(Math.random()*distract.length)]);
-  tiles=shuffle(letters).map((ch,i)=>({ch,used:false,id:i}));
-  guess=[]; hintUsed=false; renderTiles(); renderSlots();
-}
-function renderSlots(){
-  const s=$('slots'); s.innerHTML='';
-  for(let i=0;i<current[1].length;i++){
-    const d=document.createElement('div'); d.className='slot'+(guess[i]?'':' empty'); d.textContent=guess[i]||''; s.appendChild(d);
+function hashSeed(text) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  $('answerPreview').textContent=guess.join('')||'_'.repeat(current[1].length);
+  return h >>> 0;
 }
-function renderTiles(){
-  const t=$('tiles'); t.innerHTML='';
-  tiles.forEach(tile=>{
-    const b=document.createElement('button'); b.className='tile'+(tile.used?' used':''); b.textContent=tile.ch;
-    b.onclick=()=>{if(tile.used||guess.length>=current[1].length) return; tile.used=true; guess.push(tile.ch); renderTiles(); renderSlots();};
-    t.appendChild(b);
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function buildDaily() {
+  const next = seededRandom(hashSeed("fuseword-daily-" + dayNumber()));
+  const taken = Object.create(null);
+  const seq = [];
+  let previous = null;
+  for (let i = 0; i < DAILY_LEN; i += 1) {
+    let pool = DECK.filter(function (w) { return !taken[w.full]; });
+    if (previous) {
+      const linked = pool.filter(function (w) { return w.first === previous; });
+      if (linked.length) pool = linked;
+    }
+    if (i === 0) {
+      const starters = pool.filter(function (w) {
+        return DECK.some(function (other) { return other.first === w.second; });
+      });
+      if (starters.length) pool = starters;
+    }
+    const pick = pool[Math.floor(next() * pool.length)];
+    taken[pick.full] = true;
+    seq.push(pick);
+    previous = pick.second;
+  }
+  return seq;
+}
+
+/* ------------------------------------------------------------------
+   State
+------------------------------------------------------------------ */
+const state = {
+  mode: "blitz",
+  diff: "easy",
+  screen: "menu",
+  score: 0,
+  streak: 0,
+  bestStreak: 0,
+  lives: 3,
+  level: 1,
+  found: 0,
+  correct: 0,
+  attempts: 0,
+  foundWords: [],
+  used: Object.create(null),
+  current: null,
+  guess: [],
+  tiles: [],
+  hintUsed: false,
+  locked: true,
+  running: false,
+  ended: false,
+  seq: [],
+  index: 0,
+  deadline: 0,
+  clock: null,
+  muted: store.get("mute", "0") === "1"
+};
+
+function comboMultiplier() {
+  return 1 + Math.min(state.streak, 10) * 0.15;
+}
+
+function bestOf(mode) {
+  return parseInt(store.get("best:" + mode, "0"), 10) || 0;
+}
+
+/* ------------------------------------------------------------------
+   Sound: a tiny synth, no files, no network.
+------------------------------------------------------------------ */
+let audioCtx = null;
+function tone(freq, duration, type, volume, delay) {
+  if (state.muted) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const start = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume == null ? 0.05 : volume, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.03);
+  } catch (err) { /* audio is optional */ }
+}
+function soundPick() { tone(880, 0.05, "triangle", 0.035); }
+function soundCorrect(streak) {
+  const base = 523.25 * Math.pow(2, Math.min(streak, 8) / 12);
+  tone(base, 0.09, "sine", 0.05);
+  tone(base * 1.5, 0.16, "sine", 0.045, 0.07);
+}
+function soundMiss() { tone(146.8, 0.22, "sawtooth", 0.04); }
+function soundLevel() { tone(659.25, 0.1, "sine", 0.05); tone(987.77, 0.18, "sine", 0.045, 0.09); }
+
+/* ------------------------------------------------------------------
+   Screens and HUD
+------------------------------------------------------------------ */
+function show(name) {
+  ["menu", "game", "end"].forEach(function (id) {
+    $(id).classList.toggle("on", id === name);
+  });
+  state.screen = name;
+  state.ended = name === "end";
+  window.scrollTo(0, 0);
+}
+function fmt(n) { return Number(n).toLocaleString("en-US"); }
+
+function updateHud(leftMs) {
+  const combo = comboMultiplier();
+  $("hScore").textContent = fmt(state.score);
+  $("hCombo").textContent = "×" + combo.toFixed(2).replace(/0$/, "");
+  $("hCombo").classList.toggle("hot", combo >= 2);
+  $("hLives").textContent = "♥".repeat(state.lives) + "♡".repeat(Math.max(0, 3 - state.lives));
+  $("hLives").setAttribute("aria-label", state.lives + " lives left");
+
+  if (state.mode === "daily") {
+    $("hFourthK").textContent = "Chain";
+    $("hFourth").textContent = Math.min(state.index, DAILY_LEN) + "/" + DAILY_LEN;
+    $("hTimeK").textContent = "Daily";
+    $("hTime").textContent = "#" + dayNumber();
+  } else {
+    $("hFourthK").textContent = "Level";
+    $("hFourth").textContent = state.level;
+    $("hTimeK").textContent = "Time";
+    if (state.mode === "blitz") {
+      const ms = leftMs == null ? Math.max(0, state.deadline - performance.now()) : leftMs;
+      $("hTime").textContent = Math.ceil(ms / 1000) + "s";
+    } else {
+      $("hTime").textContent = "∞";
+    }
+  }
+  updateRail(leftMs);
+}
+
+function updateRail(leftMs) {
+  const fill = $("railFill");
+  const rail = $("rail");
+  if (state.mode === "blitz") {
+    const ms = leftMs == null ? Math.max(0, state.deadline - performance.now()) : leftMs;
+    rail.classList.remove("chain");
+    fill.style.width = (clamp(ms / 60000, 0, 1) * 100) + "%";
+  } else if (state.mode === "daily") {
+    rail.classList.add("chain");
+    fill.style.width = (clamp(state.index / DAILY_LEN, 0, 1) * 100) + "%";
+  } else {
+    rail.classList.remove("chain");
+    fill.style.width = (clamp(state.streak / 10, 0, 1) * 100) + "%";
+  }
+}
+
+function setMessage(text, tone) {
+  const el = $("msg");
+  el.textContent = text || "";
+  el.className = "msg" + (tone ? " " + tone : "");
+}
+
+/* ------------------------------------------------------------------
+   A round
+------------------------------------------------------------------ */
+function pickWord() {
+  const max = DIFF_MAX[state.diff];
+  let pool = DECK.filter(function (w) {
+    return !state.used[w.full] && w.second.length <= max;
+  });
+  if (!pool.length) {
+    state.used = Object.create(null);
+    pool = DECK.filter(function (w) { return w.second.length <= max; });
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function shuffleInPlace(list) {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  }
+  return list;
+}
+
+function buildTiles() {
+  const answer = state.current.second.split("");
+  const tiles = answer.map(function (ch) { return { ch: ch, used: false }; });
+  const extras = Math.min(3, Math.max(0, 10 - tiles.length));
+  const bag = "AEIOUSTRNMLPDCGBK";
+  for (let i = 0; i < extras; i += 1) {
+    tiles.push({ ch: bag[Math.floor(Math.random() * bag.length)], used: false });
+  }
+  state.tiles = shuffleInPlace(tiles);
+  state.guess = [];
+}
+
+function renderTiles() {
+  const box = $("tiles");
+  box.textContent = "";
+  state.tiles.forEach(function (tile, index) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tile" + (tile.used ? " used" : "");
+    btn.textContent = tile.ch;
+    btn.setAttribute("aria-label", "Letter " + tile.ch);
+    btn.dataset.index = String(index);
+    btn.addEventListener("click", function () { addTile(index); });
+    box.appendChild(btn);
   });
 }
-function showMsg(txt,ok){const m=$('msg'); m.textContent=txt; m.className=ok===true?'ok':ok===false?'bad':''; if(ok!==undefined) m.id='msg';}
-function nextRound(){
-  current=pickWord(); usedWords.add(current[0]+current[1]);
-  $('clue').textContent='“'+current[2]+'”';
-  $('firstHalf').textContent=current[0];
-  $('modeLabel').textContent=(mode==='blitz'?'Blitz':mode==='zen'?'Zen':'Daily Chain')+' · '+(diff==='easy'?'Easy':diff==='normal'?'Normal':'Hard')+(mode==='chain'&&chainFirst?' · chain: '+chainFirst:'');
-  buildTiles(); showMsg('');
-}
-function updateHUD(){
-  $('score').textContent=score; $('combo').textContent='×'+(1+Math.min(streak,10)*0.1).toFixed(1);
-  $('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,3-lives));
-  $('level').textContent=level; $('found').textContent=found;
-  $('timeLeft').textContent=mode==='zen'?'∞':timeLeft+'s';
-  $('timerBar').style.width=mode==='zen'?'100%':Math.max(0,timeLeft/60*100)+'%';
-  $('comboFill').style.width=Math.min(100,streak*10)+'%';
-}
-function submit(){
-  if(!current||guess.length!==current[1].length){showMsg('Spell the full second half first.',false); return}
-  attempts++;
-  const ans=guess.join('');
-  if(ans===current[1]){
-    correct++; found++; streak++; bestStreak=Math.max(bestStreak,streak);
-    const mult=1+Math.min(streak,10)*0.1;
-    const pts=Math.round((10+current[1].length*2)*mult);
-    score+=pts; foundWords.push(current[0]+current[1]);
-    showMsg('✓ '+current[0]+current[1]+'  +'+pts+' points!'+(streak>=3?'  🔥 '+streak+' in a row!':''),true);
-    $('slots').classList.add('pop'); setTimeout(()=>$('slots').classList.remove('pop'),400);
-    if(found%5===0){level++; if(mode==='blitz') timeLeft+=5; showMsg('★ Level '+level+'! '+(mode==='blitz'?'+5 seconds.':''),true)}
-    if(mode==='chain') chainFirst=current[1];
-    updateHUD(); setTimeout(nextRound,650);
-  } else {
-    lives--; streak=0; showMsg('✗ Not quite — that was '+current[0]+ans+'. The answer was '+current[0]+current[1]+'.',false);
-    $('slots').classList.add('shake'); setTimeout(()=>$('slots').classList.remove('shake'),350);
-    updateHUD();
-    if(lives<=0){setTimeout(endGame,700)} else {setTimeout(nextRound,900)}
+
+function renderSlots() {
+  const box = $("slots");
+  box.textContent = "";
+  const answer = state.current ? state.current.second : "";
+  for (let i = 0; i < answer.length; i += 1) {
+    const slot = document.createElement("span");
+    const picked = state.guess[i];
+    if (picked != null && state.tiles[picked]) {
+      slot.className = "slot filled";
+      slot.textContent = state.tiles[picked].ch;
+    } else {
+      slot.className = "slot";
+      slot.textContent = "";
+    }
+    box.appendChild(slot);
   }
 }
-function startGame(){
-  score=0; streak=0; bestStreak=0; lives=3; level=1; found=0; correct=0; attempts=0; foundWords=[]; usedWords.clear(); chainFirst=null; timeLeft=60; startTime=Date.now();
-  $('startScreen').classList.add('hidden'); $('howPanel').classList.add('hidden'); $('endScreen').classList.add('hidden'); $('gameScreen').classList.remove('hidden');
-  updateHUD(); nextRound();
-  clearInterval(timer);
-  if(mode==='blitz'){timer=setInterval(()=>{timeLeft--; updateHUD(); if(timeLeft<=0){clearInterval(timer); endGame()}},1000)}
+
+function paintRound(leftMs) {
+  const word = state.current;
+  $("clue").textContent = "“" + word.clue + "”";
+  $("halfA").textContent = word.first;
+  renderSlots();
+  renderTiles();
+
+  let label = MODES[state.mode].label;
+  if (state.mode === "daily") {
+    label += " #" + dayNumber();
+    if (state.index > 1) {
+      const previous = state.seq[state.index - 2];
+      if (previous && previous.second === word.first) label += " · chained from " + word.first;
+    }
+  } else {
+    label += " · " + DIFF_LABEL[state.diff];
+  }
+  $("modeLabel").textContent = label;
+  $("progressNote").textContent = state.mode === "daily"
+    ? "Word " + Math.min(state.index, DAILY_LEN) + " of " + DAILY_LEN
+    : (state.mode === "zen" ? "No clock. Three lives." : "60 seconds, plus 5 every 5 fusions.");
+  updateHud(leftMs);
 }
-function endGame(){
-  clearInterval(timer);
-  const acc=attempts?Math.round(correct/attempts*100):0;
-  $('gameScreen').classList.add('hidden'); $('endScreen').classList.remove('hidden');
-  $('finalScore').textContent=score;
-  $('finalLine').textContent='Words found: '+found+' · Accuracy: '+acc+'% · Best streak: '+bestStreak+' · Level '+level;
-  const prev=getBest(mode);
-  if(score>prev){setBest(mode,score); $('newBest').textContent='🏆 New best for '+mode+'!';} else $('newBest').textContent='Best for '+mode+': '+prev;
-  $('foundList').textContent=foundWords.length?'You found: '+foundWords.join(' · '):'No words found yet — try again!';
-  updateBestLine();
+
+function nextRound() {
+  state.locked = true;
+  if (state.mode === "daily") {
+    if (state.index >= state.seq.length) { endRun("complete"); return; }
+    state.current = state.seq[state.index];
+    state.index += 1;
+  } else {
+    state.current = pickWord();
+  }
+  state.used[state.current.full] = true;
+  state.hintUsed = false;
+  state.guess = [];
+  buildTiles();
+  setMessage("", "");
+  $("fuse").classList.remove("flash", "shake");
+  paintRound();
+  state.locked = false;
 }
-document.querySelectorAll('#modeGrid .mode').forEach(el=>el.onclick=()=>{document.querySelectorAll('#modeGrid .mode').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); mode=el.dataset.mode});
-document.querySelectorAll('#diffRow .pill').forEach(el=>el.onclick=()=>{document.querySelectorAll('#diffRow .pill').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); diff=el.dataset.diff});
-$('startBtn').onclick=startGame;
-$('howBtn').onclick=()=>{$('startScreen').classList.add('hidden'); $('howPanel').classList.remove('hidden')};
-$('backBtn').onclick=()=>{$('howPanel').classList.add('hidden'); $('startScreen').classList.remove('hidden')};
-$('submitBtn').onclick=submit;
-$('backBtn2').onclick=()=>{if(!guess.length) return; const ch=guess.pop(); const t=tiles.find(x=>x.used&&x.ch===ch); if(t) t.used=false; renderTiles(); renderSlots()};
-$('shuffleBtn').onclick=()=>{tiles=shuffle(tiles.filter(t=>!t.used)).concat(tiles.filter(t=>t.used)); /* keep used at end, re-render unused only */ tiles=shuffle(tiles); renderTiles()};
-$('hintBtn').onclick=()=>{if(!current||hintUsed) return; if(score<15){showMsg('Need at least 15 points for a hint.',false); return} score-=15; hintUsed=true; const first=current[1][0]; if(guess.length===0){const t=tiles.find(x=>!x.used&&x.ch===first); if(t){t.used=true; guess.push(first);}} updateHUD(); renderTiles(); renderSlots(); showMsg('Hint: it starts with '+first+'. -15 points.',true)};
-$('quitBtn').onclick=endGame;
-$('againBtn').onclick=startGame;
-$('menuBtn').onclick=()=>{$('endScreen').classList.add('hidden'); $('startScreen').classList.remove('hidden'); updateBestLine()};
-document.addEventListener('keydown',e=>{
-  if($('gameScreen').classList.contains('hidden')) return;
-  if(/^[a-zA-Z]$/.test(e.key)){const ch=e.key.toUpperCase(); const t=tiles.find(x=>!x.used&&x.ch===ch); if(t&&guess.length<current[1].length){t.used=true; guess.push(ch); renderTiles(); renderSlots()}}
-  else if(e.key==='Backspace'){e.preventDefault(); $('backBtn2').onclick()}
-  else if(e.key==='Enter'){submit()}
+
+function addTile(index) {
+  if (state.locked || !state.current) return;
+  const tile = state.tiles[index];
+  if (!tile || tile.used) return;
+  if (state.guess.length >= state.current.second.length) return;
+  tile.used = true;
+  state.guess.push(index);
+  soundPick();
+  renderTiles();
+  renderSlots();
+}
+
+function typeLetter(letter) {
+  if (state.locked || !state.current) return;
+  const index = state.tiles.findIndex(function (tile) {
+    return !tile.used && tile.ch === letter;
+  });
+  if (index >= 0) addTile(index);
+}
+
+function undo() {
+  if (state.locked || !state.guess.length) return;
+  const index = state.guess.pop();
+  if (state.tiles[index]) state.tiles[index].used = false;
+  renderTiles();
+  renderSlots();
+}
+
+function shuffleTiles() {
+  if (state.locked || !state.current) return;
+  const chosen = state.guess.slice();
+  const rest = state.tiles
+    .map(function (tile, index) { return { tile: tile, index: index }; })
+    .filter(function (entry) { return chosen.indexOf(entry.index) === -1; });
+  shuffleInPlace(rest);
+  const next = rest.map(function (entry) { return entry.tile; });
+  const nextChosen = [];
+  chosen.forEach(function (oldIndex) {
+    nextChosen.push(next.length);
+    next.push(state.tiles[oldIndex]);
+  });
+  state.tiles = next;
+  state.guess = nextChosen;
+  renderTiles();
+  renderSlots();
+  setMessage("Tiles shuffled.", "info");
+}
+
+function flash(ok) {
+  const fuse = $("fuse");
+  fuse.classList.remove("flash", "shake");
+  // reflow so the animation can restart
+  void fuse.offsetWidth;
+  fuse.classList.add(ok ? "flash" : "shake");
+  window.setTimeout(function () { fuse.classList.remove("flash", "shake"); }, 520);
+}
+
+/* ------------------------------------------------------------------
+   Answering
+------------------------------------------------------------------ */
+function submit() {
+  if (!state.running || state.locked || !state.current) return;
+  const answer = state.current.second;
+  if (state.guess.length < answer.length) {
+    setMessage("Spell all " + answer.length + " letters first.", "info");
+    return;
+  }
+  state.attempts += 1;
+  const attempt = state.guess.map(function (i) { return state.tiles[i].ch; }).join("");
+  if (attempt === answer) fusion();
+  else miss();
+}
+
+function fusion() {
+  const word = state.current;
+  state.correct += 1;
+  state.found += 1;
+  state.streak += 1;
+  state.bestStreak = Math.max(state.bestStreak, state.streak);
+  const multiplier = comboMultiplier();
+  const points = Math.round((10 + word.second.length * 2) * multiplier);
+  state.score += points;
+  state.foundWords.push(word.full);
+  state.locked = true;
+
+  flash(true);
+  soundCorrect(state.streak);
+  let bonus = "";
+  if (state.found % 5 === 0) {
+    state.level += 1;
+    if (state.mode === "blitz") {
+      state.deadline += 5000;
+      bonus = "  +5s";
+    }
+    soundLevel();
+  }
+  const streakNote = state.streak >= 3 ? "  ×" + multiplier.toFixed(2).replace(/0$/, "") + " combo" : "";
+  setMessage("✓ " + word.full + "  +" + fmt(points) + bonus + streakNote, "ok");
+  updateHud();
+
+  window.setTimeout(function () {
+    if (state.running) nextRound();
+  }, 760);
+}
+
+function miss() {
+  const word = state.current;
+  state.lives = Math.max(0, state.lives - 1);
+  state.streak = 0;
+  state.locked = true;
+  flash(false);
+  soundMiss();
+  setMessage("✗ Not this time. The word was " + word.full + ".", "bad");
+  updateHud();
+  window.setTimeout(function () {
+    if (state.lives <= 0) endRun("lives");
+    else if (state.running) nextRound();
+  }, 1100);
+}
+
+function passWord() {
+  if (!state.running || state.locked || !state.current) return;
+  const word = state.current;
+  state.lives = Math.max(0, state.lives - 1);
+  state.streak = 0;
+  state.locked = true;
+  soundMiss();
+  flash(false);
+  setMessage("Passed. " + word.first + " + " + word.second + " = " + word.full + ".", "info");
+  updateHud();
+  window.setTimeout(function () {
+    if (state.lives <= 0) endRun("lives");
+    else if (state.running) nextRound();
+  }, 1000);
+}
+
+function useHint() {
+  if (!state.running || state.locked || state.hintUsed || !state.current) return;
+  if (state.guess.length) {
+    setMessage("Undo your letters first if you want the hint.", "info");
+    return;
+  }
+  if (state.score < 15) {
+    setMessage("A hint costs 15 points. You have " + state.score + ".", "info");
+    return;
+  }
+  const letter = state.current.second[0];
+  const index = state.tiles.findIndex(function (tile) {
+    return !tile.used && tile.ch === letter;
+  });
+  if (index < 0) return;
+  state.score -= 15;
+  state.hintUsed = true;
+  state.tiles[index].used = true;
+  state.guess.push(index);
+  renderTiles();
+  renderSlots();
+  updateHud();
+  setMessage("Hint: it starts with " + letter + ". −15 points.", "info");
+}
+
+/* ------------------------------------------------------------------
+   Clock and run lifecycle
+------------------------------------------------------------------ */
+function stopClock() {
+  if (state.clock !== null) {
+    window.clearInterval(state.clock);
+    state.clock = null;
+  }
+}
+
+function tick() {
+  if (!state.running || state.mode !== "blitz") return;
+  const left = state.deadline - performance.now();
+  updateHud(Math.max(0, left));
+  if (left <= 0) endRun("time");
+}
+
+function startRun() {
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.lives = 3;
+  state.level = 1;
+  state.found = 0;
+  state.correct = 0;
+  state.attempts = 0;
+  state.foundWords = [];
+  state.used = Object.create(null);
+  state.seq = state.mode === "daily" ? buildDaily() : [];
+  state.index = 0;
+  state.current = null;
+  state.guess = [];
+  state.tiles = [];
+  state.hintUsed = false;
+  state.running = true;
+  state.ended = false;
+  state.locked = true;
+  if (state.mode === "blitz") state.deadline = performance.now() + 60000;
+
+  show("game");
+  setMessage("", "");
+  updateHud();
+  startClock();
+  nextRound();
+}
+
+function startClock() {
+  stopClock();
+  state.clock = window.setInterval(tick, 100);
+}
+
+function endRun(reason) {
+  if (!state.running && reason !== "quit") return;
+  if (state.ended) return;
+  state.running = false;
+  state.locked = true;
+  stopClock();
+
+  const mode = state.mode;
+  const previousBest = bestOf(mode);
+  const isBest = state.score > previousBest;
+  if (isBest) store.set("best:" + mode, state.score);
+
+  const copy = {
+    time: ["Time", "The clock got the last word."],
+    lives: ["Three misses", "Out of lives."],
+    quit: ["Bailed out", "Run banked."],
+    complete: ["Daily done", "You fused the whole chain."]
+  }[reason] || ["Run over", "That's a wrap."];
+
+  $("endVerdict").textContent = copy[0] + (mode === "daily" ? " · Daily #" + dayNumber() : "");
+  $("endTitle").textContent = copy[1];
+  $("endScore").textContent = fmt(state.score);
+  $("endWords").textContent = state.found;
+  $("endAccuracy").textContent = (state.attempts ? Math.round((state.correct / state.attempts) * 100) : 0) + "%";
+  $("endCombo").textContent = "×" + (1 + Math.min(state.bestStreak, 10) * 0.15).toFixed(2).replace(/0$/, "");
+  $("endBest").textContent = isBest
+    ? (previousBest ? "New best — you beat " + fmt(previousBest) + "." : "First score for " + MODES[mode].label + ".")
+    : "Best for " + MODES[mode].label + ": " + fmt(previousBest) + ".";
+
+  const foundBox = $("endFound");
+  foundBox.textContent = "";
+  if (!state.foundWords.length) {
+    const empty = document.createElement("span");
+    empty.className = "chip";
+    empty.textContent = "No words fused this run";
+    foundBox.appendChild(empty);
+  } else {
+    state.foundWords.forEach(function (full) {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      const word = DECK.find(function (w) { return w.full === full; });
+      if (word) {
+        chip.appendChild(document.createTextNode(word.first));
+        const tail = document.createElement("b");
+        tail.textContent = word.second;
+        chip.appendChild(tail);
+      } else {
+        chip.textContent = full;
+      }
+      foundBox.appendChild(chip);
+    });
+  }
+
+  const shareLines = [
+    "FuseWord — " + MODES[mode].label + (mode === "daily" ? " #" + dayNumber() : ""),
+    fmt(state.score) + " pts · " + state.found + " words · best combo ×" +
+      (1 + Math.min(state.bestStreak, 10) * 0.15).toFixed(2).replace(/0$/, ""),
+    state.correct + "/" + state.attempts + " fuses" + (isBest ? " · new best" : "")
+  ];
+  $("share").textContent = shareLines.join("\n");
+
+  show("end");
+  refreshMenu();
+}
+
+/* ------------------------------------------------------------------
+   Menu
+------------------------------------------------------------------ */
+function refreshMenu() {
+  document.querySelectorAll("#modeGrid .mode").forEach(function (btn) {
+    btn.setAttribute("aria-pressed", btn.dataset.mode === state.mode ? "true" : "false");
+  });
+  document.querySelectorAll("[data-best]").forEach(function (el) {
+    const score = bestOf(el.dataset.best);
+    el.textContent = "Best " + fmt(score);
+  });
+  $("diffRow").hidden = state.mode === "daily";
+  $("startBtn").textContent = state.mode === "daily" ? "Start today's chain" : "Start " + MODES[state.mode].label;
+  $("startHint").textContent = state.mode === "daily"
+    ? "10 words · one chain · 3 lives"
+    : (state.mode === "zen" ? "No clock · 3 lives · take your time" : "60s · 3 lives · combo ×2.5 max");
+}
+
+function refreshSound() {
+  const btn = $("soundBtn");
+  btn.setAttribute("aria-pressed", state.muted ? "false" : "true");
+  btn.setAttribute("aria-label", state.muted ? "Sound off" : "Sound on");
+  btn.setAttribute("title", state.muted ? "Sound off" : "Sound on");
+  btn.textContent = state.muted ? "✕" : "♪";
+}
+
+/* ------------------------------------------------------------------
+   Wire it up
+------------------------------------------------------------------ */
+document.querySelectorAll("#modeGrid .mode").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    state.mode = btn.dataset.mode;
+    refreshMenu();
+  });
 });
-updateBestLine();
+document.querySelectorAll("#diffRow .pill").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    state.diff = btn.dataset.diff;
+    document.querySelectorAll("#diffRow .pill").forEach(function (other) {
+      other.setAttribute("aria-pressed", other === btn ? "true" : "false");
+    });
+  });
+});
+
+$("startBtn").addEventListener("click", startRun);
+$("againBtn").addEventListener("click", startRun);
+$("menuBtn").addEventListener("click", function () { refreshMenu(); show("menu"); });
+$("submitBtn").addEventListener("click", submit);
+$("undoBtn").addEventListener("click", undo);
+$("shuffleBtn").addEventListener("click", shuffleTiles);
+$("hintBtn").addEventListener("click", useHint);
+$("passBtn").addEventListener("click", passWord);
+$("quitBtn").addEventListener("click", function () { endRun("quit"); });
+$("soundBtn").addEventListener("click", function () {
+  state.muted = !state.muted;
+  store.set("mute", state.muted ? "1" : "0");
+  refreshSound();
+  if (!state.muted) tone(660, 0.08, "sine", 0.04);
+});
+
+document.addEventListener("keydown", function (event) {
+  if (state.screen !== "game" || !state.running) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    submit();
+  } else if (event.key === "Backspace") {
+    event.preventDefault();
+    undo();
+  } else if (/^[a-zA-Z]$/.test(event.key)) {
+    event.preventDefault();
+    typeLetter(event.key.toUpperCase());
+  }
+});
+
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", function () {
+  if (!state.running || state.mode !== "blitz") return;
+  if (document.hidden) {
+    hiddenAt = performance.now();
+  } else if (hiddenAt) {
+    state.deadline += performance.now() - hiddenAt;
+    hiddenAt = 0;
+  }
+});
+
+refreshMenu();
+refreshSound();
+updateHud();
 </script>
 </body>
 </html>
