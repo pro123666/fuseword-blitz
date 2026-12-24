@@ -4,6 +4,8 @@
 
 # FuseWord — Compound-Word Blitz
 
+> **Looking for the newer iteration?** [FuseWord 2](https://github.com/pro123666/fuseword2) adds a larger word bank, Campaign and Daily modes, a downloadable standalone HTML build, and updated feedback. This repository preserves the original game and its rules.
+
 An original word game built for the make.fun bounty
 **“Build a Word Game People Want to Play”**
 https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01
